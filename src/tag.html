@@ -1,0 +1,25 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|${tag.spec.displayName} - ${site.title}|"></title>
+  </template>
+
+  <header class="page-heading">
+    <a class="back-link" th:href="@{/tags}">← 全部标签</a>
+    <p class="eyebrow">Tag</p>
+    <h1 th:text="|# ${tag.spec.displayName}|"></h1>
+    <p class="page-count" th:text="|共 ${posts.total} 篇文章|"></p>
+  </header>
+
+  <section class="page-content" aria-label="文章列表">
+    <div class="post-list">
+      <include src="post-card.html"></include>
+
+      <div class="empty-state" th:if="${#lists.isEmpty(posts.items)}">
+        <h2>这个标签下还没有文章</h2>
+        <p>换个标签看看吧。</p>
+      </div>
+    </div>
+
+    <include src="pagination.html"></include>
+  </section>
+</include>

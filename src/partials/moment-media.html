@@ -1,0 +1,30 @@
+<div
+  class="moment-media"
+  th:if="${content.medium != null and not #lists.isEmpty(content.medium)}"
+  th:with="
+    photos=${content.medium.?[type.name == 'PHOTO']},
+    others=${content.medium.?[type.name != 'PHOTO']}"
+>
+  <!-- 图片：按张数切换版式，is-N 由下面的 classappend 写入 -->
+  <div
+    class="moment-photos"
+    th:if="${not #lists.isEmpty(photos)}"
+    th:classappend="|is-${#lists.size(photos)}|"
+  >
+    <img th:each="photo : ${photos}" th:src="${photo.url}" alt="" loading="lazy" />
+  </div>
+
+  <th:block th:each="item : ${others}">
+    <video
+      th:if="${item.type.name == 'VIDEO'}"
+      th:src="${item.url}"
+      controls="true"
+      preload="metadata"
+    ></video>
+    <audio th:if="${item.type.name == 'AUDIO'}" th:src="${item.url}" controls="true"></audio>
+    <!-- POST 类型只有 url，没有标题，只能给一个通用文案 -->
+    <a th:if="${item.type.name == 'POST'}" class="moment-post-ref" th:href="${item.url}"
+      >引用文章</a
+    >
+  </th:block>
+</div>

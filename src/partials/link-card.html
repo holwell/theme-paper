@@ -1,0 +1,46 @@
+<!--
+  单条友链卡片。外层需要提供 cardLinks（List<LinkVo>）。
+  数据来自「链接」插件 plugin-links，字段见：
+  spec.url / spec.displayName / spec.logo / spec.description
+-->
+<a
+  class="friend-link"
+  th:each="link, iter : ${cardLinks}"
+  th:href="${link.spec.url}"
+  rel="noopener noreferrer"
+  target="_blank"
+  th:style="|animation-delay:${iter.index * 60}ms|"
+>
+  <div class="friend-link-header">
+    <span class="friend-link-identity">
+      <img
+        class="friend-link-logo"
+        th:if="${not #strings.isEmpty(link.spec.logo)}"
+        th:src="${link.spec.logo}"
+        alt=""
+        loading="lazy"
+      />
+      <span class="friend-link-name" th:text="${link.spec.displayName}"></span>
+    </span>
+    <svg
+      class="friend-link-arrow"
+      xmlns="http://www.w3.org/2000/svg"
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M7 17 17 7" />
+      <path d="M7 7h10v10" />
+    </svg>
+  </div>
+  <p
+    th:if="${not #strings.isEmpty(link.spec.description)}"
+    th:text="${link.spec.description}"
+  ></p>
+</a>

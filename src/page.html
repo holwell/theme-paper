@@ -1,0 +1,27 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|${singlePage.spec.title} - ${site.title}|"></title>
+  </template>
+
+  <article class="independent-page">
+    <header class="page-heading">
+      <h1 th:text="${singlePage.spec.title}"></h1>
+      <p
+        th:if="${singlePage.spec.publishTime != null}"
+        th:text="|发布于 ${#temporals.format(singlePage.spec.publishTime, 'yyyy-MM-dd')}|"
+      ></p>
+    </header>
+
+    <div class="page-content">
+      <div class="prose" th:utext="${singlePage.content.content}"></div>
+
+      <div class="page-comments" th:if="${haloCommentEnabled}">
+        <halo:comment
+          group="content.halo.run"
+          kind="SinglePage"
+          th:attr="name=${singlePage.metadata.name}"
+        />
+      </div>
+    </div>
+  </article>
+</include>

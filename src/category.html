@@ -1,0 +1,30 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|${category.spec.displayName} - ${site.title}|"></title>
+  </template>
+
+  <header class="page-heading">
+    <a class="back-link" th:href="@{/categories}">← 全部分类</a>
+    <p class="eyebrow">Category</p>
+    <h1 th:text="${category.spec.displayName}"></h1>
+    <p
+      class="page-desc"
+      th:if="${not #strings.isEmpty(category.spec.description)}"
+      th:text="${category.spec.description}"
+    ></p>
+    <p class="page-count" th:text="|共 ${posts.total} 篇文章|"></p>
+  </header>
+
+  <section class="page-content" aria-label="文章列表">
+    <div class="post-list">
+      <include src="post-card.html"></include>
+
+      <div class="empty-state" th:if="${#lists.isEmpty(posts.items)}">
+        <h2>这个分类下还没有文章</h2>
+        <p>换个分类看看吧。</p>
+      </div>
+    </div>
+
+    <include src="pagination.html"></include>
+  </section>
+</include>

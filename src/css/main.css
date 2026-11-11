@@ -1,0 +1,2885 @@
+@import "tailwindcss";
+
+/* Tailwind v4 显式声明扫描范围：src/ 下的全部模板 */
+@source "../**/*.html";
+
+/* ==========================================================================
+   设计令牌
+   取自参考站 023.me 的暖纸质配色：米黄纸底 + 金棕强调 + 墨色正文
+   ========================================================================== */
+@theme {
+  /* 色板 */
+  --color-paper: #f4edcf;
+  --color-card: #fff9e0;
+  --color-cream: #fffaf0;
+  --color-ink: #322d23;
+  /* 首页摘要用暖褐：短句，靠色调营造纸面氛围 */
+  --color-body: #625b4d;
+  /* 文章正文用中性深灰：长文阅读，对比度 11.7:1（AAA），
+     与参考站一致。--color-body 是 5.7:1，长段落里偏灰、吃力。 */
+  --color-prose: #2d2d2d;
+  --color-muted: #786f5e;
+  --color-line: #ded4b8;
+  --color-accent: #9c6c32;
+  --color-link: #0c498b;
+  /* 失败提示：偏砖的暗红，压在这张纸底上不刺眼，又能和赭石区分开 */
+  --color-danger: #a4453a;
+
+  /* 代码块与表格 */
+  --color-code-bg: #efe9d6;
+  --color-pre-bg: #252525;
+  --color-pre-fg: #f2efe9;
+  --color-th-bg: #faf7ea;
+
+  /* 字体
+     首选主题内置的 Noto Serif SC（见 js/main.ts 的 import），
+     其次回落到系统已装的中文衬线，最后才是 Georgia 之类的西文衬线。
+     中文衬线必须排在 Georgia 之前：Georgia 没有汉字字形，
+     若放在前面会导致「拉丁走 Georgia、汉字回落宋体」的双字族混排。 */
+  /* 主字体：京华老宋体（内置，全量 640 片按需加载）。
+     不再内置 Noto：衬线统一 400 字重，Noto 的多字重优势用不上，
+     而京华全量覆盖 4 万余字，兜底只需交给系统字体。
+     不放 Georgia：它没有汉字，而京华自带拉丁字形；且它用旧式数字，会让日期高低不齐。 */
+  --font-serif-cn:
+    "KingHwa_OldSong", "Source Han Serif SC", "Source Han Serif CN", "Songti SC", "STSong",
+    "SimSun", serif;
+  --font-ui:
+    system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    "Noto Sans SC", sans-serif;
+
+  /* 版心宽度 */
+  --container-panel: 920px;
+  --container-list: 740px;
+  --container-article: 720px;
+}
+
+/* ==========================================================================
+   基础层
+   ========================================================================== */
+@layer base {
+  /* 评论组件（plugin-comment-widget）配色：把插件的 --halo-cw-* 变量
+     映射到主题令牌上，不另外发明一套颜色。
+     评论是「交互区」而不是「阅读区」，所以字体走 --font-ui：
+     京华老宋体在 13–14px 的按钮和输入框里笔画偏细，读起来吃力。
+     正文色仍用 --color-prose，保证和文章正文的深浅一致。 */
+  :root {
+    color-scheme: light;
+
+    /* 主色：赭石。primary-1 用于按钮底色和输入框聚焦边框，
+       上面压米黄文字（--color-cream）而不是纯白，避免在纸底上显得发亮 */
+    --halo-cw-primary-1-color: var(--color-accent);
+    --halo-cw-primary-2-color: color-mix(in oklab, var(--color-accent) 16%, var(--color-paper));
+    --halo-cw-primary-3-color: color-mix(in oklab, var(--color-accent) 7%, var(--color-paper));
+    --halo-cw-primary-contrast-color: var(--color-cream);
+
+    /* 文字三档：正文深灰 / 次要暖褐 / 辅助灰褐，与主题保持一致 */
+    --halo-cw-text-1-color: var(--color-prose);
+    --halo-cw-text-2-color: var(--color-body);
+    --halo-cw-text-3-color: var(--color-muted);
+
+    /* 弱化色三档：全部由分隔线色向纸底稀释而来，天然融进背景 */
+    --halo-cw-muted-1-color: var(--color-line);
+    --halo-cw-muted-2-color: color-mix(in oklab, var(--color-line) 55%, var(--color-paper));
+    --halo-cw-muted-3-color: color-mix(in oklab, var(--color-line) 26%, var(--color-paper));
+
+    /* 圆角克制：主题里的卡片是 8px、标签胶囊是 999px，
+       评论组件取 6px，比卡片略紧，不抢视线 */
+    --halo-cw-base-rounded: 6px;
+    --halo-cw-avatar-rounded: 50%;
+    --halo-cw-avatar-size: 32px;
+    --halo-cw-base-font-size: 14px;
+    --halo-cw-base-font-family: var(--font-ui);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    /* 滚动条融入纸色，避免窄屏右侧出现一条突兀的浅色竖条 */
+    scrollbar-color: var(--color-line) var(--color-paper);
+    scrollbar-width: thin;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--color-paper);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 2px solid var(--color-paper);
+    border-radius: 999px;
+    background: var(--color-line);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-muted);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    /* 兜底：无空格长串（URL、代码、连续符号）也强制断行，避免撑破版心 */
+    overflow-wrap: break-word;
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-serif-cn);
+    font-size: 16px;
+    line-height: 1.8;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    color: inherit;
+    font: inherit;
+  }
+
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--color-accent) 30%, transparent);
+  }
+}
+
+/* ==========================================================================
+   组件层
+   ========================================================================== */
+@layer components {
+  /* ---------- 骨架 ---------- */
+  .public-site {
+    display: flex;
+    min-height: 100vh;
+    flex-direction: column;
+  }
+
+  .site-panel {
+    display: flex;
+    flex: 1 0 auto;
+    width: min(calc(100% - 40px), var(--container-panel));
+    flex-direction: column;
+    margin-inline: auto;
+  }
+
+  .site-main {
+    flex: 1;
+    width: 100%;
+    margin-inline: auto;
+  }
+
+  /* ---------- 页头 ---------- */
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--color-paper);
+  }
+
+  .header-inner {
+    display: flex;
+    min-height: 96px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 40px;
+    padding: 28px 24px 18px;
+  }
+
+  .site-identity {
+    display: inline-flex;
+    min-width: 0;
+    align-items: center;
+  }
+
+  .brand-logo {
+    display: block;
+    width: 100px;
+  }
+
+  .brand-logo img {
+    display: block;
+    height: 100%;
+    width: 100%;
+    object-fit: contain;
+    object-position: left center;
+  }
+
+  .brand-copy {
+    display: grid;
+    min-width: 0;
+    margin-left: 10px;
+  }
+
+  .brand-copy strong {
+    overflow: hidden;
+    max-width: 230px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+  }
+
+  .brand-copy small {
+    overflow: hidden;
+    max-width: 230px;
+    color: var(--color-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--font-ui);
+    font-size: 10px;
+    line-height: 1.25;
+  }
+
+  /* ---------- 主导航 ---------- */
+  .primary-nav {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px 28px;
+  }
+
+  .primary-nav a {
+    position: relative;
+    display: block;
+    padding: 5px 0;
+    color: var(--color-ink);
+    font-family: var(--font-serif-cn);
+    font-size: 15px;
+    line-height: 1.5;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    transition: color 0.18s;
+  }
+
+  .primary-nav a:hover,
+  .primary-nav a.is-active {
+    color: var(--color-accent);
+  }
+
+  .primary-nav a.is-active::after {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 70%;
+    height: 2px;
+    background: var(--color-accent);
+    content: "";
+    transform: translate(-50%);
+  }
+
+  /* ---------- 首页文章流 ---------- */
+  .home-page {
+    padding: 12px 24px 64px;
+  }
+
+  .post-list {
+    width: min(100%, var(--container-list));
+    margin-inline: auto;
+  }
+
+  .post-card {
+    display: block;
+    padding: 30px 0;
+  }
+
+  .post-card:focus-visible {
+    outline-offset: 6px;
+  }
+
+  .post-card h2 {
+    margin: 0 0 10px;
+    font-family: var(--font-serif-cn);
+    font-size: clamp(20px, 3vw, 25px);
+    font-weight: 600;
+    line-height: 1.5;
+    letter-spacing: 0.04em;
+    transition: color 0.18s;
+  }
+
+  .post-card:hover h2 {
+    color: var(--color-accent);
+  }
+
+  .post-excerpt {
+    margin: 0 0 9px;
+    overflow-wrap: anywhere;
+    color: var(--color-body);
+    font-family: var(--font-serif-cn);
+    font-size: 15px;
+    line-height: 1.9;
+    letter-spacing: 0.03em;
+    text-align: justify;
+  }
+
+  .post-card-meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .post-date {
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .post-more {
+    flex-shrink: 0;
+    color: var(--color-muted);
+    font-family: var(--font-serif-cn);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    transition: color 0.18s;
+  }
+
+  .post-card:hover .post-more {
+    color: var(--color-accent);
+  }
+
+  /* 置顶标记 */
+  .post-pin {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 1px 7px;
+    border: 1px solid color-mix(in oklab, var(--color-accent) 45%, transparent);
+    border-radius: 999px;
+    color: var(--color-accent);
+    font-family: var(--font-ui);
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 1.7;
+    letter-spacing: 0.08em;
+    vertical-align: 2px;
+  }
+
+  /* ---------- 内页标题区 ---------- */
+  .page-heading {
+    width: min(100%, var(--container-list));
+    margin-inline: auto;
+    padding: 20px 0;
+  }
+
+  .page-heading .eyebrow {
+    margin: 0 0 10px;
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .page-heading h1 {
+    margin: 0;
+    font-family: var(--font-serif-cn);
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.5;
+    letter-spacing: 2px;
+  }
+
+  /* 标题下那行「共 N 条」。
+     特意给它一个类而不是用 p:last-child：瞬间页的标题区末尾还挂着一个
+     隐藏的发布提示，`:last-child` 会落空，这行就退回 16px 正文样式，
+     看起来比归档页「加粗」了一档。靠位置选迟早还会再中一次。 */
+  .page-heading .page-count {
+    margin: 4px 0 0;
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 13px;
+  }
+
+  .page-content {
+    width: min(100%, var(--container-list));
+    margin-inline: auto;
+    padding: 25px 0 60px;
+  }
+
+  /* ---------- 归档 ---------- */
+  .archive-by-year {
+    --archive-indent: 20px;
+    margin: 0;
+  }
+
+  .archive-year-group {
+    margin-bottom: 42px;
+  }
+
+  .archive-year-group:last-child {
+    margin-bottom: 0;
+  }
+
+  .archive-year-heading {
+    margin: 0 0 16px;
+    color: var(--color-accent);
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+
+  .archive-year-hash {
+    display: inline-block;
+    width: var(--archive-indent);
+    opacity: 0.55;
+  }
+
+  .archive-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .archive-item {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: 12px 0 12px var(--archive-indent);
+  }
+
+  .archive-item time {
+    flex-shrink: 0;
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .archive-title {
+    flex: 1;
+    min-width: 0;
+    font-family: var(--font-serif-cn);
+    font-size: 16px;
+    line-height: 1.6;
+    transition: color 0.18s;
+  }
+
+  .archive-item a:hover {
+    color: var(--color-accent);
+  }
+
+  /* ---------- 筛选条 ----------
+     分类、友链分组共用。样式比标签云克制：它是一排操作入口而不是内容本身，
+     所以字号统一、不做字号浮动——浮动会让人以为「篇数多=更重要」，
+     但这里重点是「当前选中哪个」。 */
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 26px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .filter-chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 5px 14px;
+    border: 1px solid color-mix(in oklab, var(--color-accent) 20%, transparent);
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--color-card) 55%, transparent);
+    font-family: var(--font-serif-cn);
+    font-size: 14px;
+    letter-spacing: 0.03em;
+    transition:
+      border-color 0.18s,
+      background-color 0.18s,
+      color 0.18s;
+  }
+
+  .filter-chip:hover {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
+
+  .filter-chip.is-active {
+    border-color: var(--color-accent);
+    background: color-mix(in oklab, var(--color-accent) 13%, transparent);
+    color: var(--color-accent);
+  }
+
+  .filter-chip-count {
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .filter-chip.is-active .filter-chip-count {
+    color: color-mix(in oklab, var(--color-accent) 72%, var(--color-muted));
+  }
+
+  /* ---------- 分类：书目式索引 ----------
+     分类通常只有几个，用两列卡片会显得空。改成书目录的排法：
+     序号 + 名称 + 描述 + 子分类，一行一条。
+     不画分隔线、不做 hover 底色：分类条目本来就少，靠留白区分就够了，
+     线条和色块在这种短列表里只会制造噪音。 */
+  .cat-index {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .cat-row {
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr);
+    align-items: baseline;
+    gap: 0 2px;
+    padding: 20px 6px;
+  }
+
+  .cat-index-no {
+    color: var(--color-accent);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.08em;
+    opacity: 0.7;
+  }
+
+  .cat-body {
+    min-width: 0;
+  }
+
+  /* 只留名字。篇数和点线引导都去掉了——分类少的时候它们只是噪音，
+     真正有用的信息是描述和子分类，那两样在下面。 */
+  .cat-name {
+    font-family: var(--font-serif-cn);
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    transition: color 0.18s;
+  }
+
+  .cat-row:hover .cat-name {
+    color: var(--color-accent);
+  }
+
+  .cat-desc {
+    display: block;
+    margin-top: 7px;
+    color: var(--color-muted);
+    font-family: var(--font-serif-cn);
+    font-size: 13px;
+    line-height: 1.7;
+    letter-spacing: 0.02em;
+  }
+
+  /* 子分类：缩进在名称下方，用圆点分隔，避免和主分类抢视线 */
+  .cat-children {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin-top: 8px;
+  }
+
+  .cat-children a {
+    color: var(--color-muted);
+    font-family: var(--font-serif-cn);
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    transition: color 0.18s;
+  }
+
+  .cat-children a::before {
+    margin-right: 4px;
+    color: var(--color-line);
+    content: "·";
+  }
+
+  .cat-children a:hover {
+    color: var(--color-accent);
+  }
+
+  /* ---------- 标签：字号随篇数浮动的云 ----------
+     标签数量不定，用网格会留下大量空位，所以排成流式云。
+     --w 由模板按篇数写入，字号在 13–18px 之间连续变化，
+     比人为分「大中小」三档更自然，也不会因为篇数暴涨而失控。 */
+  .tag-cloud {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
+  }
+
+  .tag-chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    padding: 5px 14px;
+    border: 1px solid color-mix(in oklab, var(--color-accent) 22%, transparent);
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--color-card) 60%, transparent);
+    font-size: clamp(13px, calc(12px + var(--w, 0) * 0.6px), 18px);
+    transition:
+      border-color 0.18s,
+      color 0.18s;
+  }
+
+  .tag-chip:hover {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
+
+  .tag-chip-hash {
+    color: var(--color-accent);
+    font-family: var(--font-ui);
+    font-size: 0.82em;
+    opacity: 0.65;
+  }
+
+  .tag-chip-name {
+    font-family: var(--font-serif-cn);
+    letter-spacing: 0.03em;
+  }
+
+  .tag-chip-count {
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 0.72em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- 瞬间：时间轴 ---------- */
+  /* 只有带 ?tag= 进来时才显示筛选提示，平时不占版面 */
+  .moment-filter-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 10px;
+    margin: -6px 0 26px;
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 12px;
+  }
+
+  .moment-filter-tag {
+    color: var(--color-accent);
+  }
+
+  .moment-filter-note a {
+    color: var(--color-muted);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .moment-filter-note a:hover {
+    color: var(--color-accent);
+  }
+
+  .moment-list {
+    position: relative;
+    margin: 0;
+    padding: 0 0 0 26px;
+    list-style: none;
+  }
+
+  /* 贯穿所有瞬间的时间轴 */
+  .moment-list::before {
+    position: absolute;
+    top: 10px;
+    bottom: 10px;
+    left: 3px;
+    width: 1px;
+    background: color-mix(in oklab, var(--color-muted) 38%, var(--color-line));
+    content: "";
+  }
+
+  .moment-item {
+    position: relative;
+    padding-bottom: 36px;
+  }
+
+  .moment-item:last-child {
+    padding-bottom: 0;
+  }
+
+  /* 轴上的节点 */
+  .moment-item::before {
+    position: absolute;
+    top: 9px;
+    left: -26px;
+    width: 7px;
+    height: 7px;
+    border: 1px solid var(--color-accent);
+    border-radius: 50%;
+    background: var(--color-paper);
+    content: "";
+  }
+
+  /* ---------- 瞬间：抬头 ---------- */
+  /* 一条瞬间自上而下四层：抬头（时间）→ 正文 → 图片 → 页脚（位置 / 标签 / 评论 / 编辑）。
+     时间放在最上面而不是右下角，理由有两个：
+       1. 瞬间是流水账，先看「什么时候」再读内容；
+       2. 时间轴上的节点正好落在这一行，等于给节点配了个刻度。
+     私有 / 内部标记跟在日期后面——它和「什么时候」是同一类信息，
+     而且只有作者自己会看到，不该混进正文里。 */
+  .moment-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 12px;
+    margin-bottom: 9px;
+  }
+
+  /* 抬头里的私有标记去掉那圈描边：日期本身是一行小字，
+     旁边挂个带框的胶囊会把注意力从日期上拽走 */
+  .moment-head .moment-visibility {
+    padding: 0;
+    border: 0;
+    opacity: 0.72;
+  }
+
+  /* 详情页的元信息行：时间、可见性、标签排在一起。
+     列表页不用它——那边拆成了上方的 .moment-head 和下方的 .moment-foot */
+  .moment-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    /* 日期与标签之间刻意拉开一点：两者是不同的东西，靠太近会读成一串 */
+    gap: 4px 22px;
+    margin-bottom: 9px;
+  }
+
+  /* 日期与时分的容器：两者是兄弟节点（不是父子，否则点时分会被日期的
+     点击事件吞掉），间距只在这里控制；与后面「私有 / 标签」之间的距离
+     由 .moment-meta 的 gap 负责 */
+  .moment-when {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.4em;
+  }
+
+  .moment-time {
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+  }
+
+  /* 日期是「整页切换时分」的开关，但刻意不给任何可点击暗示：
+     没有下划线、没有 hover 变色、cursor 保持默认。
+     这个交互是给自己用的，不需要告诉读者这里能点。 */
+  button.moment-time {
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: default;
+    appearance: none;
+  }
+
+  /* 时分默认不显示；显示之后它就是进入单条瞬间的入口，
+     所以这一处给正常的链接反馈（hover 变赭石） */
+  .moment-clock {
+    display: none;
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+    transition: color 0.18s;
+  }
+
+  /* 全局开关挂在 <html> 上：整页所有瞬间一起切换 */
+  .is-showing-moment-clock .moment-clock {
+    display: inline;
+  }
+
+  .moment-clock:hover {
+    color: var(--color-accent);
+  }
+
+  /* 非公开瞬间的标记：紧跟日期，做成极轻的一枚小胶囊 */
+  .moment-visibility {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 8px;
+    border: 1px solid color-mix(in oklab, var(--color-muted) 26%, transparent);
+    border-radius: 999px;
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    opacity: 0.85;
+  }
+
+  .moment-visibility svg {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+  }
+
+  .moment-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .moment-tags a {
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    opacity: 0.8;
+    transition: color 0.18s;
+  }
+
+  .moment-tags a:hover {
+    color: var(--color-accent);
+  }
+
+  /* ---------- 瞬间：底部元信息 ---------- */
+  /* ---------- 瞬间：页脚 ---------- */
+  /* 页脚一行三样东西：位置（何地）、标签（何题）、评论与编辑（动作）。
+     全部左对齐连成一串，谁都不靠 margin-left:auto 推到远端——
+     三样都是小字，被大片空白隔开就成了互不相干的碎片。 */
+  .moment-foot {
+    display: flex;
+    flex-wrap: wrap;
+    /* 不能用 baseline：位置和评论里各有一个 12px 图标，而 inline-flex 的基线
+       取的是首个 flex 项（也就是图标）的下边缘，于是整块被抬高了近 2px，
+       和纯文字的标签错开一条线。三样都是 12px，直接居中最省事。 */
+    align-items: center;
+    gap: 5px 16px;
+    margin-top: 13px;
+    color: var(--color-muted);
+  }
+
+  .moment-place {
+    display: inline-flex;
+    min-width: 0;
+    align-items: center;
+    gap: 4px;
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    letter-spacing: 0.02em;
+  }
+
+  .moment-place svg {
+    width: 12px;
+    height: 12px;
+    flex: none;
+    opacity: 0.8;
+  }
+
+  .moment-place a {
+    overflow: hidden;
+    color: inherit;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color 0.18s;
+  }
+
+  .moment-place a:hover {
+    color: var(--color-accent);
+  }
+
+  /* 定位图标是「地区 + 地点」精确筛选的入口。
+     文字链接只筛地点（要的是模糊，比如各地区的万达广场），
+     图标才管精确——所以它得能被认出来是可点的。
+     图标只有 12px，手指点不准，用负外边距撑出 20×20 的命中区且不影响排布。 */
+  .moment-pin {
+    display: inline-flex;
+    flex: none;
+    margin: -4px;
+    padding: 4px;
+    color: inherit;
+    transition: color 0.18s;
+  }
+
+  .moment-pin:hover,
+  .moment-pin:focus-visible {
+    color: var(--color-accent);
+  }
+
+  .moment-place-sep {
+    opacity: 0.45;
+  }
+
+  .moment-foot .moment-tags {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  /* 评论：只带数量，点开才展开这一条的评论区。
+     默认整块不出现——大多数瞬间一条评论都没有，行尾挂个「0」纯属碍眼。
+     点日期时 <html> 会挂上 is-showing-moment-clock，那时把气泡和时分一起放出来：
+     两者都是「点开之后才关心」的东西，一起出现才不显得突兀。
+     视觉上它和位置、标签同字号同颜色，只留图标 + 数字，不要描边胶囊。 */
+  .moment-comment-toggle,
+  .moment-edit {
+    display: none;
+    padding: 0;
+    align-items: center;
+    gap: 4px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.9;
+    cursor: pointer;
+    transition:
+      color 0.18s,
+      opacity 0.18s;
+  }
+
+  .is-showing-moment-clock .moment-comment-toggle,
+  .is-showing-moment-clock .moment-edit {
+    display: inline-flex;
+  }
+
+  .moment-comment-toggle svg,
+  .moment-edit svg {
+    width: 12px;
+    height: 12px;
+    opacity: 0.8;
+  }
+
+  .moment-comment-toggle:hover,
+  .moment-edit:hover,
+  .moment-comment-toggle[aria-expanded='true'] {
+    color: var(--color-accent);
+    opacity: 1;
+  }
+
+  /* 编辑按钮在评论气泡之后，只有作者看得到（模板用 sec:authorize 挡掉未登录） */
+  .moment-edit {
+    font-size: 11px;
+  }
+
+  /* 展开后的评论区：和正文之间靠留白分开，不加分隔线 */
+  .moment-comments {
+    margin: 18px 0 2px;
+  }
+
+  .moment-content {
+    overflow-wrap: anywhere;
+    color: var(--color-prose);
+    font-family: var(--font-serif-cn);
+    font-size: 16px;
+    line-height: 1.9;
+    letter-spacing: 0.03em;
+  }
+
+  .moment-content p {
+    margin: 0 0 0.9em;
+  }
+
+  .moment-content p:last-child {
+    margin-bottom: 0;
+  }
+
+  /* 瞬间里的链接跟正文同色，只靠一条低调的下划线提示可点。
+     蓝色会把整段正文的暖灰调子拽走，而瞬间本来就是一块连续的文字，
+     所以颜色交给正文，可点击性用「赭石色 38% 的细下划线」表达。 */
+  .moment-content a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, var(--color-accent) 38%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+    transition:
+      color 0.18s,
+      text-decoration-color 0.18s;
+  }
+
+  .moment-content a:hover {
+    color: var(--color-accent);
+    text-decoration-color: color-mix(in oklab, var(--color-accent) 65%, transparent);
+  }
+
+  .moment-media {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  /* 图片按张数换版式（朋友圈那种排法）：
+     1 张 原比例不裁切；2 张 两列；4 张 2×2；3、5–9 张 三列。
+     格子统一正方形裁切，行数自然落在 1 / 2 / 3 行。
+     is-N 由模板按实际图片数写入，音频、视频不参与计数。 */
+  .moment-photos {
+    display: grid;
+    align-self: start;
+    width: min(100%, 432px);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .moment-photos img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 4px;
+    background: var(--color-code-bg);
+    object-fit: cover;
+  }
+
+  .moment-photos.is-2,
+  .moment-photos.is-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* 单图不裁切：按原比例显示，只限宽限高。
+     这里不能写 width:100%——那会把比例压坏，两侧露出背景色空条 */
+  .moment-photos.is-1 {
+    width: auto;
+    max-width: 100%;
+    grid-template-columns: 1fr;
+  }
+
+  .moment-photos.is-1 img {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 420px;
+    aspect-ratio: auto;
+  }
+
+  .moment-media video {
+    display: block;
+    width: min(100%, 432px);
+    max-height: 420px;
+    border-radius: 4px;
+    background: var(--color-code-bg);
+  }
+
+  .moment-media audio {
+    width: min(100%, 432px);
+  }
+
+  .moment-post-ref {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    align-self: start;
+    padding: 6px 14px;
+    border: 1px solid var(--color-line);
+    border-radius: 6px;
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    transition:
+      border-color 0.18s,
+      color 0.18s;
+  }
+
+  .moment-post-ref:hover {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
+
+  /* 瞬间详情页：单条居中，读起来像一页手记 */
+  .moment-detail {
+    width: min(100% - 48px, var(--container-article));
+    margin-inline: auto;
+    padding: 24px 0 20px;
+  }
+
+  .moment-detail .moment-content {
+    font-size: 17px;
+    line-height: 2;
+  }
+
+  /* 详情页没有 .moment-foot 那一层，位置要自己跟正文/图片拉开距离 */
+  .moment-detail .moment-place {
+    margin-top: 20px;
+  }
+
+  /* 瞬间详情的评论区：和文章页一样不加分隔线，只靠留白分开 */
+  .moment-detail-comments {
+    margin-top: 44px;
+  }
+
+  /* 发布完成后的轻提示（只有私有瞬间会用到） */
+  .moment-published-note {
+    margin-top: 8px;
+    color: var(--color-accent);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+  }
+
+  /* ---------- 瞬间发布页 ----------
+     它就是一个全屏悬浮层，不是另一个页面：盖住列表，列表始终在下面渲染。
+     默认 display: none，点「瞬间」二字时脚本给 <html> 挂 is-compose-open，
+     这里才把它显示出来。没有任何服务端判断，也没有「页面互斥」。 */
+  .compose-page {
+    display: none;
+    position: fixed;
+    z-index: 60;
+    inset: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--color-paper);
+    color: var(--color-body);
+  }
+
+  html.is-compose-open .compose-page {
+    display: block;
+  }
+
+  /* 覆盖层自己滚，底下的列表不要再跟着滚（iOS 上会穿透） */
+  html.is-compose-open,
+  html.is-compose-open body {
+    overflow: hidden;
+  }
+
+  .compose {
+    display: flex;
+    width: min(100%, 660px);
+    min-height: 100%;
+    flex-direction: column;
+    margin-inline: auto;
+    padding: 0 26px 56px;
+  }
+
+  /* 第一行：取消 / 发表。滚动时吸顶，随时能退出或提交 */
+  .compose-head {
+    position: sticky;
+    z-index: 3;
+    top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 0 14px;
+    background: var(--color-paper);
+  }
+
+  .compose-cancel {
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    letter-spacing: 0.04em;
+    transition: color 0.18s;
+  }
+
+  .compose-cancel:hover {
+    color: var(--color-accent);
+  }
+
+  .compose-submit {
+    padding: 6px 20px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--color-accent);
+    color: var(--color-cream);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition:
+      background-color 0.18s,
+      opacity 0.18s;
+  }
+
+  .compose-submit:hover {
+    background: color-mix(in oklab, var(--color-accent) 86%, var(--color-prose));
+  }
+
+  .compose-submit:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  .compose-main {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* 行与行之间只用留白分隔，不加横线——和站内其他页面保持一致 */
+  .compose-field {
+    padding: 7px 0;
+  }
+
+  .compose-field--text {
+    position: relative;
+    padding-top: 6px;
+  }
+
+  /* 正文：contenteditable 而不是 textarea。
+     确定标签时要把 #标签 就地换成 <a>，textarea 只能存纯文本做不到。
+     结构被刻意限制成「文本 + <a> + <br>」三种节点（回车和粘贴都由脚本接管），
+     提交时按这个约定序列化，不需要解析任意 HTML。 */
+  .compose-text {
+    min-height: 148px;
+    outline: none;
+    color: var(--color-prose);
+    font-family: var(--font-serif-cn);
+    font-size: 17px;
+    line-height: 1.85;
+    letter-spacing: 0.02em;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
+  .compose-text:empty::before {
+    color: color-mix(in oklab, var(--color-muted) 68%, transparent);
+    content: attr(data-placeholder);
+    pointer-events: none;
+  }
+
+  .compose-text a[data-tag] {
+    color: var(--color-accent);
+    text-decoration: none;
+  }
+
+  /* 九宫格相册：ul 用 display: contents 把 li 直接交给外层 grid，
+     这样「添加」按钮能和图片占同一个网格，不用额外包一层 */
+  .compose-field--media {
+    display: grid;
+    /* 限宽而不是铺满：铺满的话一格有 200px，比朋友圈的缩略图大一倍，
+       整块像一面墙，和上下几行的密度也对不上 */
+    max-width: 372px;
+    padding: 10px 0 14px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    /* 来源菜单绝对定位的基准。菜单不能挂在 .compose-add 上，
+       那里为了裁圆角写了 overflow: hidden */
+    position: relative;
+  }
+
+  .compose-grid {
+    display: contents;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .compose-grid-item,
+  .compose-add {
+    position: relative;
+    overflow: hidden;
+    border-radius: 6px;
+    aspect-ratio: 1;
+    background: var(--color-code-bg);
+  }
+
+  .compose-grid-item img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* 拖动中的原位置留一个淡影，跟随指针的是 .compose-drag-ghost */
+  .compose-grid-item.is-dragging {
+    opacity: 0.3;
+  }
+
+  .compose-grid-item.is-drop-target {
+    outline: 1px solid color-mix(in oklab, var(--color-accent) 55%, transparent);
+    outline-offset: -1px;
+  }
+
+  .compose-drag-ghost {
+    position: fixed;
+    z-index: 999;
+    overflow: hidden;
+    width: 96px;
+    height: 96px;
+    border-radius: 6px;
+    box-shadow: 0 18px 34px -18px color-mix(in oklab, var(--color-prose) 60%, transparent);
+    opacity: 0.92;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+  }
+
+  .compose-drag-ghost img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .compose-media-remove {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    display: inline-flex;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 50%;
+    background: color-mix(in oklab, var(--color-prose) 58%, transparent);
+    color: var(--color-cream);
+    font-size: 11px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .compose-media-remove:hover {
+    background: var(--color-prose);
+  }
+
+  .compose-add {
+    display: flex;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    border: 1px dashed color-mix(in oklab, var(--color-muted) 46%, transparent);
+    background: none;
+    color: var(--color-muted);
+    cursor: pointer;
+    transition:
+      border-color 0.18s,
+      color 0.18s;
+  }
+
+  .compose-add svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .compose-add:hover {
+    border-color: color-mix(in oklab, var(--color-accent) 55%, transparent);
+    color: var(--color-accent);
+  }
+
+  .compose-add[hidden] {
+    display: none;
+  }
+
+  /* 「+」弹出的来源菜单：本地 / 附件库 / 外链。
+     往下展开，正好盖住下一行，选完就收，不留痕迹 */
+  .compose-source {
+    position: absolute;
+    z-index: 8;
+    top: calc(100% - 8px);
+    left: 0;
+    min-width: 138px;
+    padding: 5px;
+    border: 1px solid color-mix(in oklab, var(--color-accent) 20%, transparent);
+    border-radius: 8px;
+    background: var(--color-card);
+    box-shadow: 0 18px 34px -24px color-mix(in oklab, var(--color-prose) 60%, transparent);
+  }
+
+  .compose-source[hidden] {
+    display: none;
+  }
+
+  .compose-source button {
+    display: flex;
+    width: 100%;
+    padding: 8px 10px;
+    align-items: center;
+    gap: 8px;
+    border: 0;
+    border-radius: 5px;
+    background: none;
+    color: var(--color-body);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .compose-source button:hover,
+  .compose-source button:focus-visible {
+    background: color-mix(in oklab, var(--color-accent) 10%, transparent);
+    color: var(--color-accent);
+  }
+
+  .compose-source svg {
+    width: 15px;
+    height: 15px;
+    flex: none;
+    opacity: 0.75;
+  }
+
+  /* 外链：就地展开一行，不套弹层——只有一行东西，弹层比输入本身还重 */
+  .compose-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 0 6px;
+  }
+
+  .compose-link .compose-input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .compose-link button {
+    flex: none;
+    padding: 9px 13px;
+    border: 1px solid var(--color-line);
+    border-radius: 6px;
+    background: var(--color-paper);
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition:
+      border-color 0.18s,
+      color 0.18s;
+  }
+
+  .compose-link button:hover {
+    color: var(--color-accent);
+  }
+
+  .compose-link-add {
+    border-color: color-mix(in oklab, var(--color-accent) 40%, transparent);
+    color: var(--color-accent);
+  }
+
+  .compose-link-add:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  /* 第四、五、六行共用的「一行一项」布局 */
+  .compose-row {
+    display: flex;
+    width: 100%;
+    padding: 11px 0;
+    align-items: center;
+    gap: 10px;
+    border: 0;
+    background: none;
+    color: var(--color-body);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    letter-spacing: 0.02em;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .compose-row--static {
+    cursor: default;
+  }
+
+  .compose-row-icon {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    color: var(--color-muted);
+  }
+
+  .compose-row-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .compose-row-chevron {
+    width: 14px;
+    height: 14px;
+    margin-left: auto;
+    color: var(--color-muted);
+    opacity: 0.6;
+    transition: transform 0.2s;
+  }
+
+  .compose-row[aria-expanded='true'] .compose-row-chevron {
+    transform: rotate(90deg);
+  }
+
+  /* 位置的两个输入框：地区 / 地点分开填，各自带补全 */
+  .compose-location {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 2px 0 12px 26px;
+  }
+
+  .compose-location-field {
+    position: relative;
+  }
+
+  .compose-input {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--color-line);
+    border-radius: 6px;
+    background: var(--color-card);
+    color: var(--color-prose);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    transition: border-color 0.18s;
+  }
+
+  .compose-input:focus {
+    outline: none;
+    border-color: color-mix(in oklab, var(--color-accent) 45%, transparent);
+  }
+
+  .compose-input::placeholder {
+    color: color-mix(in oklab, var(--color-muted) 65%, transparent);
+  }
+
+  /* 补全候选：浮在输入框/编辑区下方，不推挤后面的内容 */
+  .compose-suggest {
+    position: absolute;
+    z-index: 6;
+    top: calc(100% + 4px);
+    right: 0;
+    left: 0;
+    max-height: 196px;
+    padding: 4px;
+    overflow-y: auto;
+    border: 1px solid color-mix(in oklab, var(--color-accent) 20%, transparent);
+    border-radius: 7px;
+    background: var(--color-card);
+    box-shadow: 0 18px 34px -24px color-mix(in oklab, var(--color-prose) 60%, transparent);
+  }
+
+  .compose-suggest button {
+    display: block;
+    width: 100%;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: 5px;
+    background: none;
+    color: var(--color-body);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .compose-suggest button:hover,
+  .compose-suggest button.is-active {
+    background: color-mix(in oklab, var(--color-accent) 10%, transparent);
+    color: var(--color-accent);
+  }
+
+  .compose-suggest-empty {
+    padding: 7px 10px;
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 12px;
+  }
+
+  /* 私密 / 公开分段控件，两个开关共用 */
+  .compose-seg {
+    display: inline-flex;
+    margin-left: auto;
+    overflow: hidden;
+    border: 1px solid var(--color-line);
+    border-radius: 999px;
+  }
+
+  .compose-seg button {
+    padding: 4px 14px;
+    border: 0;
+    background: none;
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    cursor: pointer;
+    transition:
+      background-color 0.18s,
+      color 0.18s;
+  }
+
+  .compose-seg button.is-active {
+    background: color-mix(in oklab, var(--color-accent) 14%, var(--color-paper));
+    color: var(--color-accent);
+  }
+
+  .compose-datetime {
+    margin-left: auto;
+    padding: 5px 10px;
+    border: 1px solid var(--color-line);
+    border-radius: 6px;
+    /* 和悬浮层同色，不要 --color-card 那层浅黄：
+       这一行是一串安静的表单行，输入框不该自己亮起来 */
+    background: var(--color-paper);
+    color: var(--color-body);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .compose-datetime:focus {
+    outline: none;
+    border-color: color-mix(in oklab, var(--color-accent) 45%, transparent);
+  }
+
+  .compose-status {
+    min-height: 1.2em;
+    margin: 18px 0 0;
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .compose-status.is-error {
+    color: var(--color-danger);
+  }
+
+  /* ---------- 附件库弹层 ---------- */
+
+  .compose-library {
+    position: fixed;
+    z-index: 70;
+    inset: 0;
+    display: flex;
+    padding: 24px 16px;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .compose-library[hidden] {
+    display: none;
+  }
+
+  .compose-library-mask {
+    position: absolute;
+    inset: 0;
+    background: color-mix(in oklab, var(--color-prose) 42%, transparent);
+  }
+
+  .compose-library-card {
+    position: relative;
+    display: flex;
+    width: min(560px, 100%);
+    max-height: min(560px, 100%);
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 12px;
+    background: var(--color-paper);
+    box-shadow: 0 30px 60px -30px color-mix(in oklab, var(--color-prose) 70%, transparent);
+  }
+
+  .compose-library-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px 11px;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .compose-library-title {
+    color: var(--color-prose);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    letter-spacing: 0.04em;
+  }
+
+  .compose-library-close {
+    width: 26px;
+    height: 26px;
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--color-muted);
+    font-size: 17px;
+    line-height: 1;
+    cursor: pointer;
+    transition: color 0.18s;
+  }
+
+  .compose-library-close:hover {
+    color: var(--color-accent);
+  }
+
+  /* min-height: 0 是关键：flex 子项默认 min-height: auto，
+     不给 0 的话内容会把卡片撑开，overflow 永远不触发 */
+  .compose-library-body {
+    min-height: 0;
+    padding: 14px 16px;
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .compose-library-grid {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    /* 列数跟着卡片宽度走，不跟视口走：卡片是固定 max-width 的，
+       用视口断点会出现「窗口宽一点反而从三列变四列」的跳动 */
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 6px;
+    list-style: none;
+  }
+
+  .compose-library-item {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 6px;
+    aspect-ratio: 1;
+    background: var(--color-code-bg);
+    cursor: pointer;
+  }
+
+  .compose-library-item img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .compose-library-item.is-picked {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+  }
+
+  .compose-library-item.is-picked::after {
+    content: "✓";
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    display: grid;
+    width: 17px;
+    height: 17px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--color-accent);
+    color: var(--color-cream);
+    font-size: 11px;
+    line-height: 1;
+  }
+
+  /* 已经在九宫格里的：变淡 + 打标，点不动 */
+  .compose-library-item.is-taken {
+    cursor: default;
+    opacity: 0.42;
+  }
+
+  .compose-library-item.is-taken::after {
+    content: "已加入";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    padding: 3px 0;
+    background: color-mix(in oklab, var(--color-prose) 55%, transparent);
+    color: var(--color-cream);
+    font-family: var(--font-ui);
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    text-align: center;
+  }
+
+  .compose-library-empty {
+    margin: 0;
+    padding: 30px 0;
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    line-height: 1.7;
+    text-align: center;
+  }
+
+  .compose-library-foot {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px 12px;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .compose-library-count {
+    margin-right: auto;
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .compose-library-pager {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .compose-library-pager button {
+    padding: 3px 9px;
+    border: 1px solid var(--color-line);
+    border-radius: 999px;
+    background: none;
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    cursor: pointer;
+    transition:
+      border-color 0.18s,
+      color 0.18s;
+  }
+
+  .compose-library-pager button:hover:not(:disabled) {
+    border-color: color-mix(in oklab, var(--color-accent) 45%, transparent);
+    color: var(--color-accent);
+  }
+
+  .compose-library-pager button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  .compose-library-pager span {
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .compose-library-confirm {
+    flex: none;
+    padding: 6px 18px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--color-accent);
+    color: var(--color-cream);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition:
+      background-color 0.18s,
+      opacity 0.18s;
+  }
+
+  .compose-library-confirm:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--color-accent) 86%, var(--color-prose));
+  }
+
+  .compose-library-confirm:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  /* 二级页面的返回入口：瞬间详情、分类/标签归档都用它 */
+  .back-link {
+    display: inline-block;
+    margin-bottom: 16px;
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    transition: color 0.18s;
+  }
+
+  .back-link:hover {
+    color: var(--color-accent);
+  }
+
+  /* ---------- 作者页 ---------- */
+  .author-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+  }
+
+  .author-avatar {
+    flex-shrink: 0;
+    width: 62px;
+    height: 62px;
+    margin-top: 4px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .author-copy {
+    min-width: 0;
+  }
+
+  /* 页面说明文字：作者简介、分类描述等，比元信息重一点，用衬线 */
+  .page-desc {
+    margin: 6px 0 0;
+    color: var(--color-body);
+    font-family: var(--font-serif-cn);
+    font-size: 14px;
+    line-height: 1.8;
+    letter-spacing: 0.02em;
+  }
+
+  /* ---------- 友链 ---------- */
+  .links-grid {
+    display: grid;
+    /* 两列等宽，行与行也等高。
+       不加 grid-auto-rows 的话，每行高度由该行最高的那张卡决定，
+       于是「有描述的」比「没描述的」高一截，一屏看下来参差不齐。 */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+    gap: 14px;
+  }
+
+  .friend-link {
+    display: flex;
+    flex-direction: column;
+    /* 高度锁死：22 上 + 26 站点行 + 7 间距 + 48 两行描述 + 22 下 = 125 内容，
+       再加 1px 上下边框 = 127（box-sizing: border-box，min-height 算的是含边框的盒子）。
+       grid-auto-rows: 1fr 只能让「同一个网格」里的卡片等高，而友链是按
+       分组分成多个网格的，跨分组仍会一高一低；再叠一层固定 min-height
+       才能保证整页所有方框一样大。
+       站名与描述都有截断（站名一行省略号、描述两行 clamp），
+       所以这个 127 不会因为内容变长而被撑破。
+       注意它必须是「整数拼出来的整数」：padding / 站点行高 / 描述行高
+       全部写死成整像素，否则继承来的 normal 行高会带小数，
+       实际高度就跟这里算的差一截。 */
+    min-width: 0;
+    min-height: 127px;
+    padding: 22px;
+    border: 1px solid color-mix(in oklab, var(--color-accent) 20%, transparent);
+    border-radius: 8px;
+    background: var(--color-card);
+    transition: border-color 0.2s;
+  }
+
+  .friend-link:hover {
+    border-color: color-mix(in oklab, var(--color-accent) 48%, transparent);
+  }
+
+  .friend-link-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .friend-link-identity {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* logo 有没有都行：有就占位，没有就只剩站名，靠 flex 自动对齐 */
+  .friend-link-logo {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    border-radius: 5px;
+    background: var(--color-code-bg);
+    object-fit: cover;
+  }
+
+  .friend-link-name {
+    /* 站名限定一行：超长名字如果折成两行，会把卡片撑高，同一行就参差了。
+       宁可省略号，也要保住「所有方框一样大」这个前提。
+       代价是 overflow: hidden 会裁掉盒子外面的东西，所以原来那条
+       用 ::after 画在盒底之外的细下划线，改成画在盒内的背景渐变。 */
+    min-width: 0;
+    overflow: hidden;
+    font-family: var(--font-serif-cn);
+    font-size: 18px;
+    /* 行高钉成 26px，和 logo 一样高，站点行的高度就固定下来了；
+       否则继承来的宽松行高（≈1.75）会把站点行撑到 35px，
+       卡片总高随字号取整浮动，132 这种整数就锁不住。 */
+    line-height: 26px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    background-image: linear-gradient(
+      color-mix(in oklab, var(--color-accent) 38%, transparent),
+      color-mix(in oklab, var(--color-accent) 38%, transparent)
+    );
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size: 100% 1px;
+    transition: background-image 0.18s;
+  }
+
+  .friend-link:hover .friend-link-name {
+    background-image: linear-gradient(var(--color-accent), var(--color-accent));
+  }
+
+  .friend-link-arrow {
+    flex-shrink: 0;
+    color: var(--color-muted);
+    transition:
+      color 0.18s,
+      transform 0.18s;
+  }
+
+  .friend-link:hover .friend-link-arrow {
+    color: var(--color-accent);
+    transform: translate(1px, -1px);
+  }
+
+  .friend-link p {
+    display: -webkit-box;
+    margin: 7px 0 0;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    color: var(--color-muted);
+    font-family: var(--font-serif-cn);
+    font-size: 13px;
+    /* 行高写死 24px：两行正好 48，卡片总高才能凑成整数 125 */
+    line-height: 24px;
+    letter-spacing: 0.03em;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  /* 友链按插件里的分组分段展示 */
+  .link-group {
+    margin-bottom: 34px;
+  }
+
+  .link-group:last-child {
+    margin-bottom: 0;
+  }
+
+  /* 分组标题：字距拉开的小号衬线，右侧拉一条细线，不跟站点卡片抢重量 */
+  .group-title {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0 0 14px;
+    color: var(--color-muted);
+    font-family: var(--font-serif-cn);
+    font-size: 13px;
+    font-weight: 400;
+    letter-spacing: 0.16em;
+  }
+
+  .group-title::after {
+    flex: 1;
+    border-top: 1px solid var(--color-line);
+    content: "";
+  }
+
+  /* ---------- 文章详情 ---------- */
+  .article-header {
+    width: min(100% - 48px, var(--container-article));
+    margin-inline: auto;
+    padding: 48px 0 10px;
+  }
+
+  .article-header h1 {
+    margin: 0 0 12px;
+    overflow-wrap: anywhere;
+    font-family: var(--font-serif-cn);
+    font-size: clamp(28px, 5vw, 38px);
+    font-weight: 600;
+    line-height: 1.45;
+    letter-spacing: 0.05em;
+  }
+
+  .article-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 14px;
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 日期按钮：看起来仍是一行日期，只是一条极浅的点线暗示「这里能点」 */
+  .article-meta-toggle {
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+
+  .article-meta-toggle time {
+    padding-bottom: 1px;
+    border-bottom: 1px dotted color-mix(in oklab, var(--color-muted) 45%, transparent);
+    transition:
+      color 0.18s,
+      border-bottom-color 0.18s;
+  }
+
+  .article-meta-toggle:hover time,
+  .article-meta-toggle[aria-expanded="true"] time {
+    color: var(--color-accent);
+    border-bottom-color: color-mix(in oklab, var(--color-accent) 60%, transparent);
+  }
+
+  /* 展开后的分类与阅读数。用 hidden 属性控制显隐，不占位，所以折叠时不留空隙 */
+  .article-meta-extra {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 14px;
+    animation: meta-extra-in 0.22s ease both;
+  }
+
+  .article-meta-extra[hidden] {
+    display: none;
+  }
+
+  @keyframes meta-extra-in {
+    from {
+      opacity: 0;
+      transform: translateX(-4px);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .article-meta a {
+    color: var(--color-muted);
+    transition: color 0.18s;
+  }
+
+  .article-meta a:hover {
+    color: var(--color-accent);
+  }
+
+  /* 分类之间的间隔点 */
+  .article-cats a + a::before {
+    margin-right: 6px;
+    color: var(--color-muted);
+    opacity: 0.6;
+    content: "·";
+  }
+
+  .article-body {
+    width: min(100% - 48px, var(--container-article));
+    margin: 0 auto;
+    padding: 32px 0 70px;
+  }
+
+  /* 独立页面的评论区：与正文同宽，靠一条细线分隔 */
+  .page-comments {
+    margin-top: 48px;
+    padding-top: 28px;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .article-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 36px;
+  }
+
+  .article-tags a {
+    padding: 3px 12px;
+    border: 1px solid color-mix(in oklab, var(--color-accent) 26%, transparent);
+    border-radius: 999px;
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    transition:
+      color 0.18s,
+      border-color 0.18s;
+  }
+
+  .article-tags a:hover {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
+
+  /* 上一篇 / 下一篇 */
+  .post-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: min(100% - 48px, var(--container-article));
+    margin: 0 auto;
+  }
+
+  .post-nav-item {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    color: var(--color-body);
+    font-family: var(--font-serif-cn);
+    font-size: 15px;
+    transition: color 0.18s;
+  }
+
+  .post-nav-item:hover {
+    color: var(--color-accent);
+  }
+
+  .post-nav-label {
+    flex-shrink: 0;
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+  }
+
+  .post-nav-item.is-next {
+    justify-content: flex-end;
+    text-align: right;
+  }
+
+  /* ---------- 正文排版 ---------- */
+  .prose {
+    overflow-wrap: anywhere;
+    color: var(--color-prose);
+    font-family: var(--font-serif-cn);
+    font-size: 18px;
+    line-height: 2;
+    letter-spacing: 0.06em;
+    text-align: justify;
+  }
+
+  .prose > :first-child {
+    margin-top: 0;
+  }
+
+  .prose h1,
+  .prose h2,
+  .prose h3,
+  .prose h4,
+  .prose h5,
+  .prose h6 {
+    color: var(--color-ink);
+    /* 与参考站一致：正文内小标题不加粗，只靠字号区分层级。
+       （参考站的 .prose h1~h4 也只声明了 color / letter-spacing / line-height） */
+    font-weight: 400;
+    line-height: 1.5;
+    letter-spacing: 2px;
+    text-align: left;
+  }
+
+  .prose h1 {
+    margin: 2.2em 0 0.7em;
+    font-size: 27px;
+  }
+
+  .prose h2 {
+    margin: 2em 0 0.7em;
+    font-size: 25px;
+  }
+
+  .prose h3 {
+    margin: 1.7em 0 0.6em;
+    font-size: 21px;
+  }
+
+  .prose h4 {
+    margin: 1.5em 0 0.5em;
+    font-size: 19px;
+  }
+
+  .prose h5,
+  .prose h6 {
+    margin: 1.4em 0 0.5em;
+    font-size: 17px;
+  }
+
+  .prose p,
+  .prose ul,
+  .prose ol,
+  .prose blockquote,
+  .prose pre,
+  .prose table,
+  .prose figure {
+    margin-block: 0 1em;
+  }
+
+  .prose a {
+    color: var(--color-link);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .prose a:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  .prose strong {
+    /* 与参考站一致：正文强调用加粗。
+       京华只有 400，这里是浏览器合成伪粗——18px 下几乎无损，
+       且符合读者对「加粗 = 强调」的预期。 */
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+
+  .prose ul,
+  .prose ol {
+    padding-left: 1.4em;
+  }
+
+  .prose li {
+    margin: 0.35em 0;
+  }
+
+  .prose ul > li {
+    list-style: disc;
+  }
+
+  .prose ol > li {
+    list-style: decimal;
+  }
+
+  .prose blockquote {
+    margin-inline: 0;
+    padding-left: 18px;
+    border-left: 3px solid var(--color-accent);
+    color: var(--color-muted);
+  }
+
+  .prose blockquote > :last-child {
+    margin-bottom: 0;
+  }
+
+  .prose hr {
+    margin: 2.4em 0;
+    border: 0;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .prose img {
+    display: block;
+    height: auto;
+    max-height: 500px;
+    max-width: 100%;
+    margin: 20px auto;
+    border-radius: 3px;
+  }
+
+  .prose figure {
+    margin-inline: 0;
+  }
+
+  .prose figcaption {
+    margin-top: 8px;
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    text-align: center;
+  }
+
+  .prose code {
+    padding: 0.15em 0.35em;
+    border-radius: 3px;
+    background: var(--color-code-bg);
+    font-family: Consolas, "SFMono-Regular", Menlo, monospace;
+    font-size: 0.88em;
+    letter-spacing: 0;
+  }
+
+  .prose pre {
+    overflow-x: auto;
+    padding: 18px;
+    border-radius: 4px;
+    background: var(--color-pre-bg);
+    color: var(--color-pre-fg);
+    font-size: 14px;
+    line-height: 1.7;
+    letter-spacing: 0;
+    text-align: left;
+  }
+
+  .prose pre code {
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    font-size: inherit;
+  }
+
+  .prose table {
+    display: block;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-family: var(--font-ui);
+    font-size: 14px;
+    letter-spacing: 0;
+  }
+
+  .prose th,
+  .prose td {
+    min-width: 120px;
+    padding: 8px 10px;
+    border: 1px solid var(--color-line);
+    text-align: left;
+  }
+
+  .prose th {
+    background: var(--color-th-bg);
+    font-weight: 600;
+  }
+
+  .prose kbd {
+    padding: 0.1em 0.4em;
+    border: 1px solid var(--color-line);
+    border-radius: 3px;
+    background: var(--color-card);
+    font-family: var(--font-ui);
+    font-size: 0.85em;
+  }
+
+  /* ---------- 分页 ---------- */
+  .pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 32px 0 8px;
+  }
+
+  .pagination-link {
+    padding: 10px 30px;
+    border: 1px solid var(--color-line);
+    border-radius: 999px;
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    transition:
+      color 0.18s,
+      border-color 0.18s,
+      background-color 0.18s;
+  }
+
+  .pagination-link:hover {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
+
+  .pagination-link.is-disabled {
+    pointer-events: none;
+    opacity: 0.4;
+  }
+
+  .pagination-status {
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.06em;
+  }
+
+  /* ---------- 空状态 ---------- */
+  .empty-state {
+    display: grid;
+    min-height: 280px;
+    place-items: center;
+    align-content: center;
+    color: var(--color-muted);
+    text-align: center;
+  }
+
+  .empty-state h2 {
+    margin: 14px 0 4px;
+    color: var(--color-ink);
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  .empty-state p {
+    margin: 0;
+    font-family: var(--font-ui);
+    font-size: 13px;
+  }
+
+  /* ---------- 页脚 ---------- */
+  .site-footer {
+    width: min(calc(100% - 40px), var(--container-panel));
+    margin-inline: auto;
+    padding: 60px 0 30px;
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 11px;
+    text-align: center;
+  }
+
+  .footer-copyright {
+    line-height: 1.75;
+  }
+
+  .footer-line {
+    margin: 0;
+  }
+
+  .footer-copyright a {
+    color: var(--color-muted);
+    transition: color 0.18s;
+  }
+
+  .footer-copyright a:hover {
+    color: var(--color-accent);
+  }
+
+  /* 备案行由主题设置注入 HTML，图标 / 分隔符 / 链接自由组合。
+     这里刻意用普通行内流而不是 flex：flex 会吞掉元素之间的空格，
+     「图标 公安备案 | 备案号」这种混排会挤成一团。 */
+  .footer-filings img,
+  .footer-filings svg {
+    /* Tailwind Preflight 把 img/svg 重置成了 display:block，
+       注入的行内图标会被顶到左边独占一行，必须改回行内块 */
+    display: inline-block;
+    vertical-align: middle;
+  }
+
+  .footer-filings img {
+    width: auto;
+    height: 1.4em;
+  }
+
+  /* 注入的 svg 若没写宽高，默认 300×150 会撑爆页脚，这里兜一个尺寸；
+     写了 width 属性的不会被这条覆盖。 */
+  .footer-filings svg:not([width]) {
+    width: 1.4em;
+    height: 1.4em;
+  }
+
+  .footer-socials {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    margin-top: 14px;
+  }
+
+  .footer-socials a,
+  .footer-socials button {
+    display: inline-grid;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-ink);
+    cursor: pointer;
+    transition:
+      color 0.18s,
+      opacity 0.18s;
+  }
+
+  .footer-socials a:hover,
+  .footer-socials button:hover {
+    color: var(--color-accent);
+  }
+
+  .footer-socials img {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* 系统注入的页脚代码 */
+  .halo-footer-inject {
+    margin-top: 10px;
+  }
+
+  /* ---------- 入场动画 ---------- */
+  .post-card-wrapper,
+  .friend-link,
+  .cat-row,
+  .tag-chip,
+  .moment-item,
+  .archive-year-heading,
+  .archive-item {
+    animation: post-rise 0.52s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+}
+
+@keyframes post-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ==========================================================================
+   响应式：≤ 767px（参考站的移动端断点）
+   ========================================================================== */
+@media (max-width: 767px) {
+  .site-panel {
+    width: 100%;
+  }
+
+  .header-inner {
+    min-height: 0;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 20px 12px;
+  }
+
+  .site-identity {
+    flex: none;
+    align-self: center;
+  }
+
+  .brand-logo {
+    width: clamp(80px, 26vw, 108px);
+    height: auto;
+  }
+
+  .brand-copy strong {
+    max-width: 100%;
+    font-size: 18px;
+  }
+
+  .brand-copy small {
+    display: none;
+  }
+
+  .primary-nav {
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 2px clamp(10px, 3.6vw, 20px);
+  }
+
+  .primary-nav a {
+    padding: 0 0 4px;
+    font-size: clamp(12px, 3.4vw, 15px);
+  }
+
+  .home-page {
+    padding: 8px 24px 48px;
+  }
+
+  .post-card {
+    padding: 24px 0;
+  }
+
+  .post-card h2 {
+    font-size: 20px;
+  }
+
+  .post-excerpt {
+    font-size: 14px;
+    line-height: 1.8;
+  }
+
+  .page-heading {
+    padding: 28px 24px 14px;
+  }
+
+  .page-heading h1 {
+    font-size: 25px;
+  }
+
+  .page-content {
+    padding: 20px 24px 50px;
+  }
+
+  .archive-year-heading {
+    font-size: 18px;
+  }
+
+  .archive-item {
+    gap: 10px;
+    padding: 10px 0;
+  }
+
+  .archive-item time {
+    font-size: 12px;
+  }
+
+  .archive-title {
+    font-size: 15px;
+  }
+
+  .cat-row {
+    grid-template-columns: 34px minmax(0, 1fr);
+    padding: 16px 2px;
+  }
+
+  .cat-name {
+    font-size: 17px;
+  }
+
+  .tag-cloud {
+    gap: 8px 10px;
+  }
+
+  .filter-bar {
+    gap: 6px;
+    margin-bottom: 22px;
+    padding-bottom: 14px;
+  }
+
+  .filter-chip {
+    padding: 4px 12px;
+    font-size: 13px;
+  }
+
+  .moment-list {
+    padding-left: 22px;
+  }
+
+  .moment-item::before {
+    left: -22px;
+  }
+
+  .moment-photos {
+    width: min(100%, 340px);
+  }
+
+  .moment-photos.is-1 {
+    width: auto;
+  }
+
+  /* 页脚在窄屏会换行：位置一行、标签与动作一行，换行后仍然左对齐 */
+  .moment-foot {
+    gap: 6px 12px;
+  }
+
+  .moment-place {
+    max-width: 100%;
+  }
+
+  .moment-head {
+    margin-bottom: 7px;
+  }
+
+  /* 发布页：左右留白收窄，正文区矮一点，位置输入不再缩进 */
+  .compose {
+    padding: 0 18px 44px;
+  }
+
+  .compose-head {
+    padding: 14px 0 10px;
+  }
+
+  .compose-text {
+    min-height: 126px;
+    font-size: 16px;
+  }
+
+  .compose-field--media {
+    gap: 4px;
+  }
+
+  /* 窄屏：附件库底部信息换行，别把「确定」挤出卡片 */
+  .compose-library {
+    padding: 16px 12px;
+  }
+
+  .compose-library-foot {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+
+  .compose-library-count {
+    width: 100%;
+    margin-right: 0;
+  }
+
+  .compose-library-confirm {
+    margin-left: auto;
+  }
+
+  .compose-location {
+    padding-left: 0;
+  }
+
+  .compose-row {
+    font-size: 13px;
+  }
+
+  .compose-datetime {
+    max-width: 60%;
+  }
+
+  .links-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .article-header {
+    width: calc(100% - 48px);
+    padding: 32px 0 4px;
+  }
+
+  .article-header h1 {
+    font-size: 27px;
+  }
+
+  .article-body {
+    width: calc(100% - 48px);
+    padding-bottom: 56px;
+  }
+
+  .prose {
+    font-size: 16px;
+    line-height: 1.95;
+  }
+
+  .prose h1 {
+    font-size: 23px;
+  }
+
+  .prose h2 {
+    font-size: 22px;
+  }
+
+  .prose h3 {
+    font-size: 19px;
+  }
+
+  .site-footer {
+    width: 100%;
+    padding: 42px 24px 24px;
+  }
+}
+
+/* 说明：本主题只提供浅色配色，与参考站保持一致。
+   :root 上的 color-scheme: light 会告知浏览器「此页为浅色」，
+   同时避免浏览器在移动端做强制反色（force dark）导致颜色失真。 */
+
+/* 尊重系统的减少动效偏好 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+
+  .post-card-wrapper,
+  .friend-link,
+  .cat-row,
+  .tag-chip,
+  .moment-item,
+  .archive-year-heading,
+  .archive-item {
+    animation: none;
+  }
+}

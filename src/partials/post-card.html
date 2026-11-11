@@ -1,0 +1,29 @@
+<div
+  class="post-card-wrapper"
+  th:each="post, iter : ${posts.items}"
+  th:style="|animation-delay:${iter.index * 60}ms|"
+>
+  <a
+    class="post-card"
+    th:href="@{${post.status.permalink}}"
+    th:aria-label="|阅读文章：${post.spec.title}|"
+  >
+    <h2>
+      <span th:text="${post.spec.title}"></span>
+      <span class="post-pin" th:if="${post.spec.pinned}">置顶</span>
+    </h2>
+    <p
+      class="post-excerpt"
+      th:if="${not #strings.isEmpty(post.status.excerpt)}"
+      th:text="${post.status.excerpt}"
+    ></p>
+    <div class="post-card-meta">
+      <time
+        class="post-date"
+        th:datetime="${#temporals.format(post.spec.publishTime, 'yyyy-MM-dd')}"
+        th:text="${#temporals.format(post.spec.publishTime, 'yyyy-MM-dd')}"
+      ></time>
+      <span class="post-more" aria-hidden="true" th:text="${theme.config.basic?.read_more ?: 'Read more'}"></span>
+    </div>
+  </a>
+</div>

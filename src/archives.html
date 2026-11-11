@@ -1,0 +1,71 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|归档 - ${site.title}|"></title>
+  </template>
+
+  <header class="page-heading">
+    <p class="eyebrow">Archives</p>
+    <h1>归档</h1>
+    <p class="page-count" th:text="|共 ${archives.total} 篇公开文章|"></p>
+  </header>
+
+  <section class="page-content" aria-label="文章列表">
+    <div class="archive-by-year" th:each="archive, aIter : ${archives.items}">
+      <div class="archive-year-group">
+        <h2
+          class="archive-year-heading"
+          th:style="|animation-delay:${aIter.index * 60}ms|"
+        >
+          <span class="archive-year-hash" aria-hidden="true">#</span>
+          <span th:text="${archive.year}"></span>年
+        </h2>
+        <ul class="archive-list">
+          <th:block th:each="month : ${archive.months}">
+            <li
+              class="archive-item"
+              th:each="post, pIter : ${month.posts}"
+              th:style="|animation-delay:${pIter.index * 40}ms|"
+            >
+              <time
+                th:datetime="${#temporals.format(post.spec.publishTime, 'yyyy-MM-dd')}"
+                th:text="${#temporals.format(post.spec.publishTime, 'MM月dd日')}"
+              ></time>
+              <a
+                class="archive-title"
+                th:href="@{${post.status.permalink}}"
+                th:text="${post.spec.title}"
+              ></a>
+            </li>
+          </th:block>
+        </ul>
+      </div>
+    </div>
+
+    <div class="empty-state" th:if="${#lists.isEmpty(archives.items)}">
+      <h2>还没有文章</h2>
+      <p>第一篇文章正在路上。</p>
+    </div>
+
+    <nav
+      class="pagination"
+      aria-label="分页"
+      th:if="${archives.hasPrevious() or archives.hasNext()}"
+    >
+      <a
+        class="pagination-link"
+        th:if="${archives.hasPrevious()}"
+        th:href="@{${archives.prevUrl}}"
+        rel="prev"
+        >上一页</a
+      >
+      <span class="pagination-link is-disabled" th:unless="${archives.hasPrevious()}">上一页</span>
+
+      <span class="pagination-status" th:text="|${archives.page} / ${archives.totalPages}|"></span>
+
+      <a class="pagination-link" th:if="${archives.hasNext()}" th:href="@{${archives.nextUrl}}" rel="next"
+        >下一页</a
+      >
+      <span class="pagination-link is-disabled" th:unless="${archives.hasNext()}">下一页</span>
+    </nav>
+  </section>
+</include>

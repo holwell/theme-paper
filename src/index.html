@@ -1,0 +1,20 @@
+<include src="layout.html">
+  <template name="head">
+    <title
+      th:text="${#strings.isEmpty(site.subtitle) ? site.title : site.title + ' - ' + site.subtitle}"
+    ></title>
+  </template>
+
+  <div class="home-page">
+    <section class="post-list" aria-label="文章列表">
+      <include src="post-card.html"></include>
+
+      <div class="empty-state" th:if="${#lists.isEmpty(posts.items)}">
+        <h2>这里还空着</h2>
+        <p>第一篇文章正在路上。</p>
+      </div>
+    </section>
+
+    <include src="pagination.html"></include>
+  </div>
+</include>

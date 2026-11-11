@@ -1,0 +1,282 @@
+<!doctype html>
+<html data-compose="1" lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#f4edcf" />
+    <title>发表瞬间 - 纸间</title>
+    <link rel="stylesheet" href="./assets/style-e96099ed.css" />
+  </head>
+  <body>
+    <div class="public-site">
+      <div class="site-panel">
+        <header class="site-header">
+          <div class="header-inner">
+            <a class="site-identity" href="./index.html">
+              <span class="brand-copy">
+                <strong>纸间</strong>
+                <small>在纸的间隙里，写点东西</small>
+              </span>
+            </a>
+            <nav class="primary-nav" aria-label="主导航">
+              <a href="./index.html">博文</a>
+              <a href="./archives.html">归档</a>
+              <a href="./categories.html">分类</a>
+              <a href="./tags.html">标签</a>
+              <a class="is-active" href="./moments.html">瞬间</a>
+              <a href="./links.html">友链</a>
+            </nav>
+          </div>
+        </header>
+
+        <main class="site-main">
+          <section class="compose-page">
+            <form class="compose" data-compose-form novalidate>
+              <header class="compose-head">
+                <a class="compose-cancel" href="./moments.html">取消</a>
+                <button class="compose-submit" type="submit" data-compose-submit>发表</button>
+              </header>
+
+              <div class="compose-main">
+                <div class="compose-field compose-field--text">
+                  <div
+                    class="compose-text"
+                    contenteditable="true"
+                    role="textbox"
+                    aria-multiline="true"
+                    aria-label="瞬间内容"
+                    data-compose-text
+                    data-placeholder="此刻……"
+                  >把书桌收拾干净之后，坐下来写了三百字。原来我一直在等一个"可以开始"的信号。<a href="./moments.html?tag=%E6%97%A5%E5%B8%B8" data-tag="日常" contenteditable="false">日常</a> 标签链接的文本不带井号，井号只出现在列表页。</div>
+                  <div class="compose-suggest" data-compose-tag-suggest hidden></div>
+                </div>
+
+                <div class="compose-field compose-field--media" data-compose-media>
+                  <ul class="compose-grid" data-compose-grid></ul>
+                  <input type="file" accept="image/*" multiple data-compose-file hidden />
+                  <button type="button" class="compose-add" data-compose-add title="添加图片" aria-label="添加图片" aria-haspopup="menu" aria-expanded="false">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                      <path d="M12 5v14M5 12h14" />
+                    </svg>
+                  </button>
+                  <div class="compose-source" data-compose-source role="menu" hidden>
+                    <button type="button" role="menuitem" data-compose-source-local>
+                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 15V4M8 8l4-4 4 4" />
+                        <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+                      </svg>
+                      上传
+                    </button>
+                    <button type="button" role="menuitem" data-compose-source-library>
+                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="8" width="13" height="13" rx="2" />
+                        <path d="M7 4h11a2 2 0 0 1 2 2v11" />
+                      </svg>
+                      附件库
+                    </button>
+                    <button type="button" role="menuitem" data-compose-source-link>
+                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1" />
+                        <path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1" />
+                      </svg>
+                      外链
+                    </button>
+                  </div>
+                </div>
+
+                <div class="compose-field" data-compose-link hidden>
+                  <div class="compose-link">
+                    <input class="compose-input" type="url" inputmode="url" autocomplete="off" placeholder="https://… 图片地址" aria-label="图片外链" data-compose-link-input />
+                    <button type="button" class="compose-link-add" data-compose-link-add>加入</button>
+                    <button type="button" data-compose-link-cancel>取消</button>
+                  </div>
+                </div>
+
+                <div class="compose-field compose-field--block">
+                  <button type="button" class="compose-row" data-compose-location-toggle aria-expanded="false">
+                    <svg class="compose-row-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                      <circle cx="12" cy="10" r="3" />
+                    </svg>
+                    <span class="compose-row-label" data-compose-location-label>所在位置</span>
+                    <svg class="compose-row-chevron" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m9 6 6 6-6 6" />
+                    </svg>
+                  </button>
+
+                  <div class="compose-location" data-compose-location hidden>
+                    <div class="compose-location-field">
+                      <input class="compose-input" type="text" autocomplete="off" placeholder="地区，如 杭州市" aria-label="地区" data-compose-region />
+                      <div class="compose-suggest" data-compose-region-suggest hidden></div>
+                    </div>
+                    <div class="compose-location-field">
+                      <input class="compose-input" type="text" autocomplete="off" placeholder="地点，如 西湖区某公司" aria-label="地点" data-compose-place />
+                      <div class="compose-suggest" data-compose-place-suggest hidden></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="compose-field compose-field--block">
+                  <div class="compose-row compose-row--static">
+                    <svg class="compose-row-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="4" y="10" width="16" height="10" rx="2" />
+                      <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                    </svg>
+                    <span class="compose-row-label">位置可见</span>
+                    <div class="compose-seg" role="group" aria-label="位置是否公开" data-compose-location-visible>
+                      <button type="button" class="is-active" data-value="false" aria-pressed="true">私密</button>
+                      <button type="button" data-value="true" aria-pressed="false">公开</button>
+                    </div>
+                  </div>
+                  <div class="compose-row compose-row--static">
+                    <svg class="compose-row-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                    <span class="compose-row-label">这条瞬间</span>
+                    <div class="compose-seg" role="group" aria-label="瞬间可见性" data-compose-visible>
+                      <button type="button" class="is-active" data-value="PRIVATE" aria-pressed="true">私密</button>
+                      <button type="button" data-value="PUBLIC" aria-pressed="false">公开</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="compose-field compose-field--block">
+                  <label class="compose-row">
+                    <svg class="compose-row-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M12 7v5l3 2" />
+                    </svg>
+                    <span class="compose-row-label">发布时间</span>
+                    <input class="compose-datetime" type="datetime-local" aria-label="发布时间" data-compose-time />
+                  </label>
+                </div>
+              </div>
+
+              <p class="compose-status" data-compose-status role="status" aria-live="polite"></p>
+            </form>
+
+            <div class="compose-library" data-compose-library>
+              <div class="compose-library-mask" data-compose-library-mask></div>
+              <div class="compose-library-card" role="dialog" aria-modal="true" aria-label="从附件库选择图片">
+                <header class="compose-library-head">
+                  <span class="compose-library-title">附件库</span>
+                  <button type="button" class="compose-library-close" data-compose-library-close aria-label="关闭">×</button>
+                </header>
+                <div class="compose-library-body" data-compose-library-body>                  <ul class="compose-library-grid">
+                    <li>
+                      <button type="button" class="compose-library-item is-picked">
+                        <img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22120%22%20height%3D%22120%22%20viewBox%3D%220%200%20120%20120%22%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20fill%3D%22%23dfd3b4%22%2F%3E%3Ctext%20x%3D%2260%22%20y%3D%2276%22%20font-family%3D%22serif%22%20font-size%3D%2244%22%20fill%3D%22%234a4232%22%20text-anchor%3D%22middle%22%3E%E9%9B%A8%3C%2Ftext%3E%3C%2Fsvg%3E" alt="" />
+                      </button>
+                    </li>
+                    <li>
+                      <button type="button" class="compose-library-item">
+                        <img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22120%22%20height%3D%22120%22%20viewBox%3D%220%200%20120%20120%22%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20fill%3D%22%23d8cba6%22%2F%3E%3Ctext%20x%3D%2260%22%20y%3D%2276%22%20font-family%3D%22serif%22%20font-size%3D%2244%22%20fill%3D%22%234a4232%22%20text-anchor%3D%22middle%22%3E%E7%AA%97%3C%2Ftext%3E%3C%2Fsvg%3E" alt="" />
+                      </button>
+                    </li>
+                    <li>
+                      <button type="button" class="compose-library-item">
+                        <img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22120%22%20height%3D%22120%22%20viewBox%3D%220%200%20120%20120%22%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20fill%3D%22%23e6dcc0%22%2F%3E%3Ctext%20x%3D%2260%22%20y%3D%2276%22%20font-family%3D%22serif%22%20font-size%3D%2244%22%20fill%3D%22%234a4232%22%20text-anchor%3D%22middle%22%3E%E4%B9%A6%3C%2Ftext%3E%3C%2Fsvg%3E" alt="" />
+                      </button>
+                    </li>
+                    <li>
+                      <button type="button" class="compose-library-item is-picked">
+                        <img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22120%22%20height%3D%22120%22%20viewBox%3D%220%200%20120%20120%22%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20fill%3D%22%23cfc6ab%22%2F%3E%3Ctext%20x%3D%2260%22%20y%3D%2276%22%20font-family%3D%22serif%22%20font-size%3D%2244%22%20fill%3D%22%234a4232%22%20text-anchor%3D%22middle%22%3E%E8%B7%AF%3C%2Ftext%3E%3C%2Fsvg%3E" alt="" />
+                      </button>
+                    </li>
+                    <li>
+                      <button type="button" class="compose-library-item">
+                        <img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22120%22%20height%3D%22120%22%20viewBox%3D%220%200%20120%20120%22%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20fill%3D%22%23ded2b6%22%2F%3E%3Ctext%20x%3D%2260%22%20y%3D%2276%22%20font-family%3D%22serif%22%20font-size%3D%2244%22%20fill%3D%22%234a4232%22%20text-anchor%3D%22middle%22%3E%E8%8C%B6%3C%2Ftext%3E%3C%2Fsvg%3E" alt="" />
+                      </button>
+                    </li>
+                    <li>
+                      <button type="button" class="compose-library-item is-taken">
+                        <img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22120%22%20height%3D%22120%22%20viewBox%3D%220%200%20120%20120%22%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20fill%3D%22%23cbbfa2%22%2F%3E%3Ctext%20x%3D%2260%22%20y%3D%2276%22%20font-family%3D%22serif%22%20font-size%3D%2244%22%20fill%3D%22%234a4232%22%20text-anchor%3D%22middle%22%3E%E7%81%AF%3C%2Ftext%3E%3C%2Fsvg%3E" alt="" />
+                      </button>
+                    </li>
+                    <li>
+                      <button type="button" class="compose-library-item">
+                        <img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22120%22%20height%3D%22120%22%20viewBox%3D%220%200%20120%20120%22%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20fill%3D%22%23e2d8bd%22%2F%3E%3Ctext%20x%3D%2260%22%20y%3D%2276%22%20font-family%3D%22serif%22%20font-size%3D%2244%22%20fill%3D%22%234a4232%22%20text-anchor%3D%22middle%22%3E%E4%BA%91%3C%2Ftext%3E%3C%2Fsvg%3E" alt="" />
+                      </button>
+                    </li>
+                    <li>
+                      <button type="button" class="compose-library-item">
+                        <img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22120%22%20height%3D%22120%22%20viewBox%3D%220%200%20120%20120%22%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20fill%3D%22%23d4c9ad%22%2F%3E%3Ctext%20x%3D%2260%22%20y%3D%2276%22%20font-family%3D%22serif%22%20font-size%3D%2244%22%20fill%3D%22%234a4232%22%20text-anchor%3D%22middle%22%3E%E6%A1%8C%3C%2Ftext%3E%3C%2Fsvg%3E" alt="" />
+                      </button>
+                    </li>
+                    <li>
+                      <button type="button" class="compose-library-item">
+                        <img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22120%22%20height%3D%22120%22%20viewBox%3D%220%200%20120%20120%22%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20fill%3D%22%23c9be9f%22%2F%3E%3Ctext%20x%3D%2260%22%20y%3D%2276%22%20font-family%3D%22serif%22%20font-size%3D%2244%22%20fill%3D%22%234a4232%22%20text-anchor%3D%22middle%22%3E%E5%B1%B1%3C%2Ftext%3E%3C%2Fsvg%3E" alt="" />
+                      </button>
+                    </li>
+                  </ul></div>
+                <footer class="compose-library-foot">
+                  <span class="compose-library-count" data-compose-library-count>已选 2 张 · 还能放 7 张</span>
+                  <nav class="compose-library-pager" data-compose-library-pager>
+                    <button type="button" data-compose-library-prev>上一页</button>
+                    <span data-compose-library-page>第 1/7 页</span>
+                    <button type="button" data-compose-library-next>下一页</button>
+                  </nav>
+                  <button type="button" class="compose-library-confirm" data-compose-library-confirm>确定</button>
+                </footer>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <footer class="site-footer">
+        <div class="footer-copyright">
+          <div class="footer-line"><span>© 2026 <a href="./index.html">纸间</a></span></div>
+          <div class="footer-line footer-filings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6l-8-3Z" /></svg>
+            公安备案 | <a href="https://beian.miit.gov.cn/" rel="noopener noreferrer" target="_blank">渝ICP备00000000号</a>
+          </div>
+        </div>
+        <nav class="footer-socials" aria-label="社交链接">
+          <a href="#" title="GitHub" aria-label="GitHub">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path
+                d="M12 .5C5.73.5.5 5.73.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55v-2.1c-3.2.7-3.87-1.36-3.87-1.36-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.12 3.04.74.81 1.18 1.84 1.18 3.1 0 4.43-2.69 5.41-5.25 5.69.41.36.78 1.06.78 2.14v3.17c0 .3.21.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5Z"
+              />
+            </svg>
+          </a>
+          <a href="#" title="RSS" aria-label="RSS">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M4 11a9 9 0 0 1 9 9" />
+              <path d="M4 4a16 16 0 0 1 16 16" />
+              <circle cx="5" cy="19" r="1" fill="currentColor" />
+            </svg>
+          </a>
+          <a href="#" title="邮箱" aria-label="邮箱">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="2" y="4" width="20" height="16" rx="2" />
+              <path d="m2 7 10 6 10-6" />
+            </svg>
+          </a>
+        </nav>
+      </footer>
+    </div>
+    <script type="module" src="./assets/main-5c5c554a.js"></script>
+  </body>
+</html>

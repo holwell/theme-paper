@@ -1,0 +1,40 @@
+{
+  "name": "theme-paper",
+  "type": "module",
+  "scripts": {
+    "build": "tsc && vp build && theme-package",
+    "build-only": "tsc && vp build",
+    "dev": "vp build --watch",
+    "check": "vp check --fix",
+    "preview:sync": "node scripts/sync-preview.mjs",
+    "preview:pages": "node scripts/gen-preview-pages.mjs",
+    "test:nav": "node scripts/test-nav.mjs",
+    "fonts:build": "node scripts/build-fonts.mjs",
+    "prepare": "vp config",
+    "skills:update": "npx skills update"
+  },
+  "devDependencies": {
+    "@halo-dev/theme-package-cli": "^1.0.1",
+    "@halo-dev/vite-plugin-halo-theme": "^1.0.3",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "18.11.9",
+    "cn-font-split": "^7.4.3",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vite": "npm:@voidzero-dev/vite-plus-core@latest",
+    "vite-plus": "latest"
+  },
+  "packageManager": "pnpm@10.33.0",
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "cn-font-split",
+      "koffi",
+      "protobufjs"
+    ],
+    "overrides": {
+      "vite": "npm:@voidzero-dev/vite-plus-core@latest",
+      "vitest": "npm:@voidzero-dev/vite-plus-test@latest"
+    }
+  }
+}

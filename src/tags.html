@@ -1,0 +1,36 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|标签 - ${site.title}|"></title>
+  </template>
+
+  <header class="page-heading">
+    <p class="eyebrow">Tags</p>
+    <h1>标签</h1>
+    <!--
+      注意：/tags 提供的 tags 是 List<TagVo>，不是分页结果。
+      没有 total / items / hasPrevious / nextUrl，直接当列表用。
+      （/categories 的 categories 同理，是 List<CategoryTreeVo>。）
+    -->
+    <p class="page-count" th:text="|共 ${#lists.size(tags)} 个标签|"></p>
+  </header>
+
+  <section class="page-content" aria-label="标签列表">
+    <div class="tag-cloud" th:if="${not #lists.isEmpty(tags)}">
+      <a
+        class="tag-chip"
+        th:each="tag, iter : ${tags}"
+        th:href="@{${tag.status.permalink}}"
+        th:style="|animation-delay:${iter.index * 25}ms; --w:${tag.postCount}|"
+      >
+        <span class="tag-chip-hash" aria-hidden="true">#</span>
+        <span class="tag-chip-name" th:text="${tag.spec.displayName}"></span>
+        <span class="tag-chip-count" th:text="${tag.postCount}"></span>
+      </a>
+    </div>
+
+    <div class="empty-state" th:if="${#lists.isEmpty(tags)}">
+      <h2>还没有标签</h2>
+      <p>给文章打上标签后会显示在这里。</p>
+    </div>
+  </section>
+</include>

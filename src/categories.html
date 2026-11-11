@@ -1,0 +1,51 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|分类 - ${site.title}|"></title>
+  </template>
+
+  <header class="page-heading">
+    <p class="eyebrow">Categories</p>
+    <h1>分类</h1>
+    <p class="page-count" th:text="|共 ${#lists.size(categories)} 个分类|"></p>
+  </header>
+
+  <section class="page-content" aria-label="分类列表">
+    <!--
+      注意：/categories 提供的 categories 是 List<CategoryTreeVo>，不是分页结果。
+      没有 total / items / hasPrevious，直接当列表遍历，子分类在 cat.children 里。
+    -->
+    <ol class="cat-index" th:if="${not #lists.isEmpty(categories)}">
+      <li
+        class="cat-row"
+        th:each="cat, iter : ${categories}"
+        th:style="|animation-delay:${iter.index * 50}ms|"
+      >
+        <span class="cat-index-no" th:text="${#numbers.formatInteger(iter.count, 2)}"></span>
+        <span class="cat-body">
+          <a
+            class="cat-name"
+            th:href="@{${cat.status.permalink}}"
+            th:text="${cat.spec.displayName}"
+          ></a>
+          <span
+            class="cat-desc"
+            th:if="${not #strings.isEmpty(cat.spec.description)}"
+            th:text="${cat.spec.description}"
+          ></span>
+          <span class="cat-children" th:if="${not #lists.isEmpty(cat.children)}">
+            <a
+              th:each="child : ${cat.children}"
+              th:href="@{${child.status.permalink}}"
+              th:text="${child.spec.displayName}"
+            ></a>
+          </span>
+        </span>
+      </li>
+    </ol>
+
+    <div class="empty-state" th:if="${#lists.isEmpty(categories)}">
+      <h2>还没有分类</h2>
+      <p>在控制台创建分类后会显示在这里。</p>
+    </div>
+  </section>
+</include>

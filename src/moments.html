@@ -1,0 +1,583 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|${title ?: '瞬间'} - ${site.title}|"></title>
+  </template>
+
+  <!--
+    发布页就是一个全屏悬浮层：position: fixed; inset: 0，盖在列表上面。
+    列表始终渲染，从来不会被隐藏——所以这里没有任何「互斥」逻辑。
+    开不开完全由 .is-compose-open 这个 class 决定（见 main.css），
+    而 class 由一次点击切换（main.ts），不读 URL、不读模板变量、
+    不经过服务端。登录与否由 sec:authorize 管，未登录时这块整个不渲染。
+  -->
+  <section class="compose-page" sec:authorize="!isAnonymous()">
+    <form class="compose" data-compose-form novalidate>
+      <!-- 第一行：取消 / 发表 -->
+      <header class="compose-head">
+        <a class="compose-cancel" th:href="@{/moments}" data-compose-close>取消</a>
+        <button class="compose-submit" type="submit" data-compose-submit>发表</button>
+      </header>
+
+      <div class="compose-main">
+        <!-- 第二行：正文。contenteditable 而不是 textarea，
+             因为确定标签后 #标签 要就地变成 <a>，textarea 做不到 -->
+        <div class="compose-field compose-field--text">
+          <div
+            class="compose-text"
+            contenteditable="true"
+            role="textbox"
+            aria-multiline="true"
+            aria-label="瞬间内容"
+            data-compose-text
+            data-placeholder="此刻……"
+          ></div>
+          <!-- 标签候选：固定在编辑区下方，不跟随光标（跟随光标要处理视口翻转，收益不抵复杂度） -->
+          <div class="compose-suggest" data-compose-tag-suggest hidden></div>
+        </div>
+
+        <!-- 第三行：九宫格相册。本地 / 附件库 / 外链三个来源都从「+」进 -->
+        <div class="compose-field compose-field--media" data-compose-media>
+          <ul class="compose-grid" data-compose-grid></ul>
+          <input type="file" accept="image/*" multiple data-compose-file hidden />
+          <!--
+            这里必须是 button 而不是 label：label 里点任何位置都会激活关联的
+            file input，菜单塞进去就会连系统文件选择器一起弹出来。
+          -->
+          <button
+            type="button"
+            class="compose-add"
+            data-compose-add
+            title="添加图片"
+            aria-label="添加图片"
+            aria-haspopup="menu"
+            aria-expanded="false"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+          <!-- 来源菜单：不能放进 .compose-add 里，那里 overflow: hidden 是为了
+               裁图片圆角，菜单会被一起裁掉。挂在网格容器上，跟着覆盖层一起滚。 -->
+          <div class="compose-source" data-compose-source role="menu" hidden>
+            <button type="button" role="menuitem" data-compose-source-local>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 15V4M8 8l4-4 4 4" />
+                <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+              </svg>
+              上传
+            </button>
+            <button type="button" role="menuitem" data-compose-source-library>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="8" width="13" height="13" rx="2" />
+                <path d="M7 4h11a2 2 0 0 1 2 2v11" />
+              </svg>
+              附件库
+            </button>
+            <button type="button" role="menuitem" data-compose-source-link>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1" />
+                <path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1" />
+              </svg>
+              外链
+            </button>
+          </div>
+        </div>
+
+        <!-- 外链：点「外链」后就地展开一行，不再套一层弹层 -->
+        <div class="compose-field" data-compose-link hidden>
+          <div class="compose-link">
+            <input
+              class="compose-input"
+              type="url"
+              inputmode="url"
+              autocomplete="off"
+              placeholder="https://… 图片地址"
+              aria-label="图片外链"
+              data-compose-link-input
+            />
+            <button type="button" class="compose-link-add" data-compose-link-add>加入</button>
+            <button type="button" data-compose-link-cancel>取消</button>
+          </div>
+        </div>
+
+        <!-- 第四行：所在位置 -->
+        <div class="compose-field compose-field--block">
+          <button type="button" class="compose-row" data-compose-location-toggle aria-expanded="false">
+            <svg
+              class="compose-row-icon"
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+            <span class="compose-row-label" data-compose-location-label>所在位置</span>
+            <svg
+              class="compose-row-chevron"
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m9 6 6 6-6 6" />
+            </svg>
+          </button>
+
+          <div class="compose-location" data-compose-location hidden>
+            <div class="compose-location-field">
+              <input
+                class="compose-input"
+                type="text"
+                autocomplete="off"
+                placeholder="地区，如 杭州市"
+                aria-label="地区"
+                data-compose-region
+              />
+              <div class="compose-suggest" data-compose-region-suggest hidden></div>
+            </div>
+            <div class="compose-location-field">
+              <input
+                class="compose-input"
+                type="text"
+                autocomplete="off"
+                placeholder="地点，如 西湖区某公司"
+                aria-label="地点"
+                data-compose-place
+              />
+              <div class="compose-suggest" data-compose-place-suggest hidden></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 第五行：隐私。两个开关：位置是否对外展示、这条瞬间是否公开 -->
+        <div class="compose-field compose-field--block">
+          <div class="compose-row compose-row--static">
+            <svg
+              class="compose-row-icon"
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="4" y="10" width="16" height="10" rx="2" />
+              <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+            </svg>
+            <span class="compose-row-label">位置可见</span>
+            <div class="compose-seg" role="group" aria-label="位置是否公开" data-compose-location-visible>
+              <button type="button" class="is-active" data-value="false" aria-pressed="true">私密</button>
+              <button type="button" data-value="true" aria-pressed="false">公开</button>
+            </div>
+          </div>
+          <div class="compose-row compose-row--static">
+            <svg
+              class="compose-row-icon"
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <span class="compose-row-label">这条瞬间</span>
+            <div class="compose-seg" role="group" aria-label="瞬间可见性" data-compose-visible>
+              <button type="button" class="is-active" data-value="PRIVATE" aria-pressed="true">私密</button>
+              <button type="button" data-value="PUBLIC" aria-pressed="false">公开</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 第六行：自定义发布时间，最晚到此刻 -->
+        <div class="compose-field compose-field--block">
+          <label class="compose-row">
+            <svg
+              class="compose-row-icon"
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 2" />
+            </svg>
+            <span class="compose-row-label">发布时间</span>
+            <input
+              class="compose-datetime"
+              type="datetime-local"
+              aria-label="发布时间"
+              data-compose-time
+            />
+          </label>
+        </div>
+      </div>
+
+      <p class="compose-status" data-compose-status role="status" aria-live="polite"></p>
+    </form>
+
+    <!--
+      附件库：从个人中心的附件里挑图。多选、翻页，「确定」后一次性加进九宫格。
+      它是模态的，九宫格本来就被遮住，所以批量提交比「选中即加」更干净。
+      放在 form 外面，避免任何按钮意外触发提交。
+    -->
+    <div class="compose-library" data-compose-library hidden>
+      <div class="compose-library-mask" data-compose-library-mask></div>
+      <div class="compose-library-card" role="dialog" aria-modal="true" aria-label="从附件库选择图片">
+        <header class="compose-library-head">
+          <span class="compose-library-title">附件库</span>
+          <button
+            type="button"
+            class="compose-library-close"
+            data-compose-library-close
+            aria-label="关闭"
+          >
+            ×
+          </button>
+        </header>
+        <div class="compose-library-body" data-compose-library-body></div>
+        <footer class="compose-library-foot">
+          <span class="compose-library-count" data-compose-library-count></span>
+          <nav class="compose-library-pager" data-compose-library-pager hidden>
+            <button type="button" data-compose-library-prev>上一页</button>
+            <span data-compose-library-page></span>
+            <button type="button" data-compose-library-next>下一页</button>
+          </nav>
+          <button
+            type="button"
+            class="compose-library-confirm"
+            data-compose-library-confirm
+            disabled
+          >
+            确定
+          </button>
+        </footer>
+      </div>
+    </div>
+  </section>
+
+  <header class="page-heading">
+    <p class="eyebrow">Moments</p>
+    <!--
+      标题就是发布入口。href 指向 /moments 只是给「没登录 / JS 没跑起来」兜底，
+      登录状态下点它会被脚本拦下来，直接把覆盖层打开，不跳转、不刷新。
+      和日期那个开关一样，刻意不给任何可点击暗示（无下划线、无 hover、cursor 默认），
+      读者不需要知道这里能点。
+    -->
+    <h1><a th:href="@{/moments}" data-compose-open th:text="${title ?: '瞬间'}">瞬间</a></h1>
+    <p class="page-count" th:text="|共 ${moments.total} 条|"></p>
+    <!-- 私有瞬间不会出现在公开列表里，发布后页面上看不出变化，
+         所以发布完成后在发布页给出回跳入口，这里只留一句给直接刷新的人 -->
+    <p class="moment-published-note" data-moment-published-note hidden></p>
+  </header>
+
+  <!--
+    读查询参数只能走 #lists.isEmpty()，不能写 != null：
+    Halo 的 param 对「没有这个参数」给的是**空集合**而不是 null，
+    param.tag != null 恒为真，接着 param.tag[0] 就越界
+    （EL1025E: The collection has '0' elements），模板直接抛异常。
+    值的类型是 List<String>，所以 #lists.isEmpty 正合适（它收的就是 List）；
+    空串（?tag=）也要挡掉，否则筛选条会出现一个空的筛选项。
+
+    页码不在这里解析：Thymeleaf 的 #numbers 只做格式化，没有 toInteger，
+    别想着把字符串转成数字。直接借 moments.page —— 它是 Halo 注入的
+    ListResult 上的 int，和已经能用的 moments.total 同一个对象。
+  -->
+  <section
+    class="page-content"
+    aria-label="瞬间列表"
+    th:with="
+      tagParam=${#lists.isEmpty(param.tag) or param.tag[0] == '' ? null : param.tag[0]},
+      regionParam=${#lists.isEmpty(param.region) or param.region[0] == '' ? null : param.region[0]},
+      placeParam=${#lists.isEmpty(param.place) or param.place[0] == '' ? null : param.place[0]},
+      hasLocationFilter=${regionParam != null or placeParam != null}"
+  >
+    <!--
+      位置筛选走插件新增的字段索引（spec.location.region / .place），
+      不是标签。momentFinder.list(Map) 返回的是 Mono<ListResult>，
+      Halo 的模板引擎会在渲染前把它解成真实对象，所以下面能直接
+      view.items / view.page。
+      两个参数都为 null 时不调用它，直接用 Halo 注入的 moments。
+    -->
+    <th:block
+      th:with="view=${hasLocationFilter
+        ? momentFinder.list({
+            page: moments.page,
+            size: 10,
+            region: regionParam,
+            place: placeParam
+          })
+        : moments}"
+    >
+      <p class="moment-filter-note" th:if="${tagParam != null or regionParam != null or placeParam != null}">
+        <span>筛选</span>
+        <span class="moment-filter-tag" th:if="${tagParam != null}" th:text="|# ${tagParam}|"></span>
+        <span class="moment-filter-tag" th:if="${regionParam != null}" th:text="${regionParam}"></span>
+        <span class="moment-filter-tag" th:if="${placeParam != null}" th:text="${placeParam}"></span>
+        <a th:href="@{/moments}">显示全部</a>
+      </p>
+
+      <ol class="moment-list" th:if="${not #lists.isEmpty(view.items)}">
+        <li
+          class="moment-item"
+          th:each="moment, iter : ${view.items}"
+          th:with="
+            content=${moment.spec.content},
+            loc=${moment.spec.location},
+            when=${moment.spec.releaseTime != null ? moment.spec.releaseTime : moment.metadata.creationTimestamp},
+            hasLoc=${loc != null and loc.visible != false and (not #strings.isEmpty(loc.region) or not #strings.isEmpty(loc.place))},
+            placeLabel=${loc == null
+              ? ''
+              : (#strings.isEmpty(loc.region)
+                ? loc.place
+                : (#strings.isEmpty(loc.place) ? loc.region : loc.region + ' · ' + loc.place))}"
+          th:style="|animation-delay:${iter.index * 60}ms|"
+        >
+          <!--
+            抬头：日期（+ 时分、私有标记）。
+            日期放在最上面而不是右下角——瞬间是流水账，先看「什么时候」再读内容；
+            时间轴上的节点也正好落在这一行，等于给节点配了个刻度。
+          -->
+          <div class="moment-head">
+            <!--
+              两级点击，元素是平级的兄弟，不做嵌套：
+                1. 点「日期」→ 整页所有瞬间一起显示/收起时分、评论气泡与编辑入口。
+                2. 时分出现后，点「时分」→ 进入这条瞬间的详情页。
+              时分如果做成日期的子元素，点它会先冒泡到日期、顺手把时分收起来，
+              于是链接永远点不到——所以必须是兄弟节点。
+              时分和编辑入口都只给登录用户：访客既不需要看精确到分的时间，
+              也没有东西可编辑（未登录时这两个元素根本不渲染）。
+            -->
+            <span class="moment-when">
+              <button type="button" class="moment-time" data-moment-time aria-pressed="false">
+                <time
+                  th:datetime="${#temporals.format(when, 'yyyy-MM-dd')}"
+                  th:text="${#temporals.format(when, 'yyyy-MM-dd')}"
+                ></time>
+              </button>
+              <a
+                class="moment-clock"
+                sec:authorize="!isAnonymous()"
+                th:href="@{'/moments/' + ${moment.metadata.name}}"
+                th:text="${#temporals.format(when, 'HH:mm')}"
+                th:title="|查看这条瞬间 · ${#temporals.format(when, 'yyyy-MM-dd HH:mm')}|"
+              ></a>
+            </span>
+
+            <span
+              class="moment-visibility"
+              th:if="${moment.spec.visible != null and moment.spec.visible.toString() != 'PUBLIC'}"
+              th:title="${moment.spec.visible.toString() == 'PRIVATE' ? '这条瞬间不公开' : '这条瞬间仅登录可见'}"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="4" y="10" width="16" height="10" rx="2" />
+                <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+              </svg>
+              <span th:text="${moment.spec.visible.toString() == 'PRIVATE' ? '私有' : '内部'}"></span>
+            </span>
+          </div>
+
+          <div
+            class="moment-content"
+            th:if="${not #strings.isEmpty(content.html)}"
+            th:utext="${content.html}"
+          ></div>
+
+          <include src="moment-media.html"></include>
+
+          <!--
+            页脚一行：位置（何地）· 标签（何题）· 评论与编辑（动作）。
+            三样全部左对齐连成一串，谁都不靠 margin-left:auto 推到远端。
+          -->
+          <div class="moment-foot">
+            <span class="moment-place" th:if="${hasLoc}">
+              <!--
+                位置有两种筛法：
+                  定位图标 → 地区 + 地点一起筛（精确，只要这一个地方时用它）
+                  文字链接 → 只筛地点（模糊，想要「各地区的万达广场」时用它）
+                图标只有 12px，靠 CSS 的负外边距撑出命中区，不影响这一行的排布。
+              -->
+              <a
+                class="moment-pin"
+                th:href="@{/moments(region=${loc.region}, place=${loc.place})}"
+                th:title="|只看「${placeLabel}」|"
+                th:attr="aria-label=|只看「${placeLabel}」|"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                  <circle cx="12" cy="10" r="3" />
+                </svg>
+              </a>
+              <a
+                th:if="${not #strings.isEmpty(loc.region)}"
+                th:href="@{/moments(region=${loc.region})}"
+                th:text="${loc.region}"
+              ></a>
+              <span
+                class="moment-place-sep"
+                th:if="${not #strings.isEmpty(loc.region) and not #strings.isEmpty(loc.place)}"
+                >·</span
+              >
+              <a
+                th:if="${not #strings.isEmpty(loc.place)}"
+                th:href="@{/moments(place=${loc.place})}"
+                th:text="${loc.place}"
+              ></a>
+            </span>
+
+            <span class="moment-tags" th:if="${not #lists.isEmpty(moment.spec.tags)}">
+              <a
+                th:each="t : ${moment.spec.tags}"
+                th:href="@{/moments(tag=${t})}"
+                th:text="|# ${t}|"
+              ></a>
+            </span>
+
+            <!--
+              评论默认收起：列表页把 N 条评论区全展开既慢又吵。
+              气泡只带数量，点开才去动态 import 评论组件并 init 到这一条，
+              所以首屏不会为评论多付一个请求。
+              气泡本身默认不显示（CSS），点日期时才和时分一起出现。
+            -->
+            <button
+              type="button"
+              class="moment-comment-toggle"
+              th:if="${haloCommentEnabled}"
+              data-moment-comments-toggle
+              th:attr="data-comment-name=${moment.metadata.name},aria-controls=|moment-comments-${moment.metadata.name}|"
+              aria-expanded="false"
+              aria-label="展开评论"
+              title="展开评论"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-3.8-.9L3 20.5l1.5-4.6a8.4 8.4 0 0 1-.9-3.9 8.4 8.4 0 0 1 8.4-8.4h.5a8.4 8.4 0 0 1 8.5 8.4Z" />
+              </svg>
+              <!--
+                数量由脚本补，模板里拿不到：主题模型给的是原始 Moment，
+                没有 stats 字段（stats 只挂在 API 层的 ListedMoment / MomentVo 上）。
+                在模板里读它只会抛 PropertyNotFound，而 Halo 是流式渲染，
+                异常发生时响应头已经发出，浏览器收到的是一个空白页。
+              -->
+              <span data-moment-comment-count hidden></span>
+            </button>
+
+            <!-- 编辑：复用发布层的同一个表单，点开时先把这条瞬间读出来预填 -->
+            <button
+              type="button"
+              class="moment-edit"
+              sec:authorize="!isAnonymous()"
+              data-moment-edit
+              th:attr="data-moment-name=${moment.metadata.name}"
+              aria-label="编辑这条瞬间"
+              title="编辑这条瞬间"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+              </svg>
+            </button>
+          </div>
+
+          <div
+            class="moment-comments"
+            th:if="${haloCommentEnabled}"
+            th:id="|moment-comments-${moment.metadata.name}|"
+            data-moment-comments
+            hidden
+          ></div>
+        </li>
+      </ol>
+
+      <div class="empty-state" th:if="${#lists.isEmpty(view.items)}">
+        <h2>还没有瞬间</h2>
+        <p>点上面的「瞬间」二字，写下第一条。</p>
+      </div>
+
+      <nav class="pagination" aria-label="分页" th:if="${view.hasPrevious() or view.hasNext()}">
+        <a
+          class="pagination-link"
+          th:if="${view.hasPrevious()}"
+          th:href="@{/moments(page=${view.page - 1}, tag=${tagParam}, region=${regionParam}, place=${placeParam})}"
+          rel="prev"
+          >上一页</a
+        >
+        <span class="pagination-link is-disabled" th:unless="${view.hasPrevious()}">上一页</span>
+
+        <span class="pagination-status" th:text="|${view.page} / ${view.totalPages}|"></span>
+
+        <a
+          class="pagination-link"
+          th:if="${view.hasNext()}"
+          th:href="@{/moments(page=${view.page + 1}, tag=${tagParam}, region=${regionParam}, place=${placeParam})}"
+          rel="next"
+          >下一页</a
+        >
+        <span class="pagination-link is-disabled" th:unless="${view.hasNext()}">下一页</span>
+      </nav>
+    </th:block>
+  </section>
+</include>

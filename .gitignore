@@ -1,0 +1,51 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+.gradle
+build
+templates
+
+# 构建/截图脚本的临时中转（删目录前先 mv 到这里，绕开批量删除确认）
+.tmp-trash
+.tmp-profile*
+
+# 静态预览的生成产物（由 pnpm preview:sync 生成）
+preview/assets
+
+# 字体源文件：体积大，且授权不允许再分发原字体文件
+# 生成的分片在 src/fonts/ 下，由 pnpm fonts:build 产出
+assets/fonts/*.ttf
+assets/fonts/*.otf
+
+# 工具状态：WorkBuddy 记忆、Claude 技能、Vite 生成的 git 钩子，都是本机产物
+.workbuddy-ai
+.claude
+.agents
+.vite-hooks
+skills-lock.json
+
+# 开发过程中的截图，不是主题产物（preview/ 下的页面是纯 HTML，不引用它们）
+preview/*.png

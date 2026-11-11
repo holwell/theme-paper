@@ -1,0 +1,99 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|${post.spec.title} - ${site.title}|"></title>
+  </template>
+
+  <article class="article-detail" data-page="post">
+    <header class="article-header">
+      <h1 th:text="${post.spec.title}"></h1>
+      <!--
+        分类与阅读数默认收起，点日期展开。理由：这两项对「读这篇文章」没有帮助，
+        但偶尔又想核对，所以做成可展开而不是直接删掉。
+        没有分类也没有阅读数时，日期就退化成纯文本，不给一个点了没反应的按钮。
+      -->
+      <div
+        class="article-meta"
+        th:with="
+          hasCats=${not #lists.isEmpty(post.categories)},
+          hasVisit=${post.stats != null and post.stats.visit > 0},
+          hasExtra=${(not #lists.isEmpty(post.categories)) or (post.stats != null and post.stats.visit > 0)}"
+      >
+        <button
+          th:if="${hasExtra}"
+          type="button"
+          class="article-meta-toggle"
+          aria-expanded="false"
+          aria-controls="post-meta-extra"
+          title="显示分类与阅读数"
+        >
+          <time
+            th:datetime="${#temporals.format(post.spec.publishTime, 'yyyy-MM-dd')}"
+            th:text="${#temporals.format(post.spec.publishTime, 'yyyy-MM-dd')}"
+          ></time>
+        </button>
+        <time
+          th:unless="${hasExtra}"
+          th:datetime="${#temporals.format(post.spec.publishTime, 'yyyy-MM-dd')}"
+          th:text="${#temporals.format(post.spec.publishTime, 'yyyy-MM-dd')}"
+        ></time>
+
+        <span class="article-meta-extra" id="post-meta-extra" hidden th:if="${hasExtra}">
+          <span class="article-cats" th:if="${hasCats}">
+            <a
+              th:each="cat : ${post.categories}"
+              th:href="@{${cat.status.permalink}}"
+              th:text="${cat.spec.displayName}"
+            ></a>
+          </span>
+          <span th:if="${hasVisit}" th:text="|${post.stats.visit} 次阅读|"></span>
+        </span>
+      </div>
+    </header>
+
+    <div class="article-body">
+      <div class="prose" th:utext="${post.content.content}"></div>
+
+      <!-- 标签与上下篇可在「主题设置 → 基础」里关掉：短文章里它们常常是冗余 -->
+      <div
+        class="article-tags"
+        th:if="${theme.config.basic?.show_tags != false and not #lists.isEmpty(post.tags)}"
+      >
+        <a
+          th:each="tag : ${post.tags}"
+          th:href="@{${tag.status.permalink}}"
+          th:text="|# ${tag.spec.displayName}|"
+        ></a>
+      </div>
+    </div>
+
+    <nav
+      class="post-nav"
+      th:if="${theme.config.basic?.show_post_nav != false}"
+      th:with="cursor = ${postFinder.cursor(post.metadata.name)}"
+      aria-label="文章导航"
+    >
+      <a
+        class="post-nav-item"
+        th:if="${cursor.previous != null}"
+        th:href="@{${cursor.previous.status.permalink}}"
+        rel="prev"
+      >
+        <span class="post-nav-label">上一篇</span>
+        <span th:text="${cursor.previous.spec.title}"></span>
+      </a>
+      <a
+        class="post-nav-item is-next"
+        th:if="${cursor.next != null}"
+        th:href="@{${cursor.next.status.permalink}}"
+        rel="next"
+      >
+        <span class="post-nav-label">下一篇</span>
+        <span th:text="${cursor.next.spec.title}"></span>
+      </a>
+    </nav>
+
+    <div class="article-body" th:if="${haloCommentEnabled}">
+      <halo:comment group="content.halo.run" kind="Post" th:attr="name=${post.metadata.name}" />
+    </div>
+  </article>
+</include>

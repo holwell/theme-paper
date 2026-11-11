@@ -1,0 +1,17 @@
+<nav
+  class="pagination"
+  aria-label="分页"
+  th:if="${posts != null and (posts.hasPrevious() or posts.hasNext())}"
+>
+  <a class="pagination-link" th:if="${posts.hasPrevious()}" th:href="@{${posts.prevUrl}}" rel="prev"
+    >上一页</a
+  >
+  <span class="pagination-link is-disabled" th:unless="${posts.hasPrevious()}">上一页</span>
+
+  <span class="pagination-status" th:text="|${posts.page} / ${posts.totalPages}|"></span>
+
+  <a class="pagination-link" th:if="${posts.hasNext()}" th:href="@{${posts.nextUrl}}" rel="next"
+    >下一页</a
+  >
+  <span class="pagination-link is-disabled" th:unless="${posts.hasNext()}">下一页</span>
+</nav>

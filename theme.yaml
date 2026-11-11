@@ -1,0 +1,21 @@
+apiVersion: theme.halo.run/v1alpha1
+kind: Theme
+metadata:
+  name: theme-paper
+spec:
+  displayName: 纸间 Paper
+  author:
+    name: Halo
+    website: https://github.com/halo-dev
+  description: 单栏阅读向博客主题，米黄纸底与衬线正文，适合长篇写作。
+  logo: https://www.halo.run/logo
+  homepage: https://github.com/holwell/theme-paper#readme
+  repo: https://github.com/holwell/theme-paper
+  issues: https://github.com/holwell/theme-paper/issues
+  settingName: "theme-paper-setting"
+  configMapName: "theme-paper-configMap"
+  version: 1.0.5
+  requires: ">=2.0.0"
+  license:
+    - name: "GPL-3.0"
+      url: "https://github.com/holwell/theme-paper/blob/main/LICENSE"

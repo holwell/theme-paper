@@ -1,0 +1,81 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|${linksTitle ?: '友链'} - ${site.title}|"></title>
+  </template>
+
+  <!--
+    本模板由「链接」插件 plugin-links 渲染（路由 /links），
+    不再从主题设置读取。可用变量：
+      links        当前页链接列表（带 ?group= 时只含该分组）
+      simpleGroups 所有分组，不含 links[]
+      groups       所有分组及其链接；有未分组链接时会追加一个 name 为 ungrouped 的虚拟分组
+      group        当前 ?group= 查询参数
+      linksTitle   插件设置里的页面标题
+    插件未安装时不会有任何变量，groups 为 null，此时给一段提示而不是报错。
+  -->
+  <header class="page-heading">
+    <p class="eyebrow">Links</p>
+    <h1 th:text="${linksTitle ?: '友链'}">友链</h1>
+    <p class="page-count" th:if="${group != null}" th:text="|共 ${#lists.size(links)} 个站点|"></p>
+    <p
+      class="page-count"
+      th:if="${group == null and not #lists.isEmpty(simpleGroups)}"
+      th:text="|共 ${#lists.size(simpleGroups)} 个分组|"
+    ></p>
+  </header>
+
+  <section class="page-content" aria-label="友情链接">
+    <!-- 分组筛选：分组多于一个时才显示，否则纯属噪音 -->
+    <nav class="filter-bar" aria-label="分组筛选" th:if="${#lists.size(simpleGroups) > 1}">
+      <a
+        class="filter-chip"
+        th:href="@{/links}"
+        th:classappend="${group == null} ? 'is-active' : ''"
+        th:attr="aria-current=${group == null} ? 'true' : null"
+      >
+        <span class="filter-chip-name">全部</span>
+      </a>
+      <a
+        class="filter-chip"
+        th:each="g : ${simpleGroups}"
+        th:href="@{/links(group=${g.metadata.name})}"
+        th:classappend="${group == g.metadata.name} ? 'is-active' : ''"
+        th:attr="aria-current=${group == g.metadata.name} ? 'true' : null"
+      >
+        <span class="filter-chip-name" th:text="${g.spec.displayName} ?: '未分组'"></span>
+      </a>
+    </nav>
+
+    <!-- 选中分组：扁平列出该组链接 -->
+    <div class="links-grid" th:if="${group != null}" th:with="cardLinks=${links}">
+      <include src="link-card.html"></include>
+    </div>
+
+    <!-- 未选中分组：按分组分段展示 -->
+    <th:block th:if="${group == null}">
+      <section
+        class="link-group"
+        th:each="g : ${groups}"
+        th:with="cardLinks=${g.links}"
+      >
+        <h2 class="group-title" th:text="${g.spec.displayName} ?: '未分组'"></h2>
+        <div class="links-grid">
+          <include src="link-card.html"></include>
+        </div>
+      </section>
+    </th:block>
+
+    <div class="empty-state" th:if="${groups == null}">
+      <h2>没有读取到友链数据</h2>
+      <p>友链由「链接」插件提供，请在控制台安装并启用它，再到「链接」菜单里添加站点。</p>
+    </div>
+
+    <div
+      class="empty-state"
+      th:if="${groups != null and #lists.isEmpty(groups) and #lists.isEmpty(links)}"
+    >
+      <h2>还没有友链</h2>
+      <p>在 控制台 → 链接 里添加后会自动出现在这里。</p>
+    </div>
+  </section>
+</include>

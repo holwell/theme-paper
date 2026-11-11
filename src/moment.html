@@ -1,0 +1,116 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|${title ?: '瞬间'} - ${site.title}|"></title>
+  </template>
+
+  <article
+    class="moment-detail"
+    th:with="
+      content=${moment.spec.content},
+      loc=${moment.spec.location},
+      when=${moment.spec.releaseTime != null ? moment.spec.releaseTime : moment.metadata.creationTimestamp},
+      hasLoc=${loc != null and loc.visible != false and (not #strings.isEmpty(loc.region) or not #strings.isEmpty(loc.place))},
+      placeLabel=${loc == null
+        ? ''
+        : (#strings.isEmpty(loc.region)
+          ? loc.place
+          : (#strings.isEmpty(loc.place) ? loc.region : loc.region + ' · ' + loc.place))}"
+  >
+    <a class="back-link" th:href="@{/moments}">← 返回瞬间</a>
+
+    <div class="moment-meta">
+      <span class="moment-time">
+        <time
+          th:datetime="${#temporals.format(when, 'yyyy-MM-dd')}"
+          th:text="${#temporals.format(when, 'yyyy-MM-dd HH:mm')}"
+        ></time>
+      </span>
+      <span
+        class="moment-visibility"
+        th:if="${moment.spec.visible != null and moment.spec.visible.toString() != 'PUBLIC'}"
+        th:title="${moment.spec.visible.toString() == 'PRIVATE' ? '这条瞬间不公开' : '这条瞬间仅登录可见'}"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="4" y="10" width="16" height="10" rx="2" />
+          <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+        </svg>
+        <span th:text="${moment.spec.visible.toString() == 'PRIVATE' ? '私有' : '内部'}"></span>
+      </span>
+      <span class="moment-tags" th:if="${not #lists.isEmpty(moment.spec.tags)}">
+        <a
+          th:each="t : ${moment.spec.tags}"
+          th:href="@{/moments(tag=${t})}"
+          th:text="|# ${t}|"
+        ></a>
+      </span>
+    </div>
+
+    <div
+      class="moment-content"
+      th:if="${not #strings.isEmpty(content.html)}"
+      th:utext="${content.html}"
+    ></div>
+
+    <include src="moment-media.html"></include>
+
+    <!-- 位置和列表页一样落在左下角，两处一致，读者不会觉得是两套东西 -->
+    <div class="moment-place" th:if="${hasLoc}">
+      <!-- 和列表页一致：图标筛「地区 + 地点」，地点文字只筛地点 -->
+      <a
+        class="moment-pin"
+        th:href="@{/moments(region=${loc.region}, place=${loc.place})}"
+        th:title="|只看「${placeLabel}」|"
+        th:attr="aria-label=|只看「${placeLabel}」|"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+          <circle cx="12" cy="10" r="3" />
+        </svg>
+      </a>
+      <a
+        th:if="${not #strings.isEmpty(loc.region)}"
+        th:href="@{/moments(region=${loc.region})}"
+        th:text="${loc.region}"
+      ></a>
+      <span
+        class="moment-place-sep"
+        th:if="${not #strings.isEmpty(loc.region) and not #strings.isEmpty(loc.place)}"
+        >·</span
+      >
+      <a
+        th:if="${not #strings.isEmpty(loc.place)}"
+        th:href="@{/moments(place=${loc.place})}"
+        th:text="${loc.place}"
+      ></a>
+    </div>
+
+    <!--
+      评论区。评论主体是 moment.halo.run / Moment —— 插件自己实现了
+      CommentSubject，所以 group 必须是 moment.halo.run（不是 content.halo.run），
+      kind 是 Moment。名字直接用 metadata.name。
+      haloCommentEnabled 是 Halo 注入的变量：没装评论插件时整块不渲染，
+      免得留下一个空容器。
+    -->
+    <div class="moment-detail-comments" th:if="${haloCommentEnabled}">
+      <halo:comment group="moment.halo.run" kind="Moment" th:attr="name=${moment.metadata.name}" />
+    </div>
+  </article>
+</include>

@@ -1,0 +1,74 @@
+apiVersion: v1alpha1
+kind: Setting
+metadata:
+  name: theme-paper-setting
+spec:
+  forms:
+    - group: basic
+      label: 基础
+      formSchema:
+        - $formkit: text
+          name: read_more
+          label: 文章卡片右侧文案
+          value: Read more
+          help: 留空则不显示
+        # 标签和上下篇在短文章里常常是冗余，给个开关让人自己决定
+        - $formkit: checkbox
+          name: show_tags
+          label: 显示文章标签
+          value: true
+          help: 关闭后文章底部的标签不再显示
+        - $formkit: checkbox
+          name: show_post_nav
+          label: 显示上一篇 / 下一篇
+          value: true
+          help: 关闭后文章底部的翻页导航不再显示
+        # 版权与备案都采用「HTML 注入」而非固定字段：
+        # 有人只想写一行纯文字，有人要带链接，有人要在备案号前放公安备案图标
+        # 并自己决定分隔符（竖线还是短横），固定字段无法覆盖这些写法。
+        - $formkit: code
+          name: copyright
+          label: 版权信息
+          language: html
+          height: 110
+          value: |-
+            <span>© {year} <a href="/">{site}</a></span>
+          help: 支持 HTML，可写纯文字或带链接的文字。占位符：{year} 当前年份、{site} 站点名。留空则不显示
+        - $formkit: code
+          name: filing
+          label: 备案信息
+          language: html
+          height: 110
+          value: ""
+          help: 支持 HTML，图标、分隔符、链接均可自定。留空则不显示
+
+    - group: social
+      label: 社交链接
+      formSchema:
+        - $formkit: repeater
+          name: items
+          label: 页脚社交链接
+          value: []
+          addLabel: 添加链接
+          children:
+            - $formkit: text
+              name: label
+              label: 名称
+              value: ""
+            - $formkit: text
+              name: url
+              label: 链接
+              value: ""
+            - $formkit: select
+              name: icon
+              label: 图标
+              value: link
+              options:
+                - label: GitHub
+                  value: github
+                - label: RSS 订阅
+                  value: rss
+                - label: 邮箱
+                  value: mail
+                - label: 通用外链
+                  value: link

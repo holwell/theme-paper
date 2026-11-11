@@ -1,0 +1,15 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|页面不存在 - ${site.title}|"></title>
+  </template>
+
+  <div class="page-heading">
+    <p class="eyebrow" th:text="${error?.status ?: 404}"></p>
+    <h1>页面不存在</h1>
+    <p>内容可能已移动、尚未发布，或者地址输入有误。</p>
+  </div>
+
+  <div class="page-content">
+    <a class="pagination-link" th:href="@{/}">← 返回首页</a>
+  </div>
+</include>
