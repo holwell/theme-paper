@@ -17,6 +17,8 @@ export default defineConfig({
     ignorePatterns: [".agents"],
   },
   staged: {
-    "*": ["vp check"],
+    // 暂存区只有 md / html 时 vp check 的 lint 阶段会因「没有可 lint 的文件」直接退出 1，
+    // 加这个参数让 pre-commit 能正常通过（格式检查照常生效）。
+    "*": ["vp check --no-error-on-unmatched-pattern"],
   },
 });
