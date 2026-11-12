@@ -4,7 +4,10 @@ import { defineConfig } from "vite-plus";
 
 export default defineConfig({
   plugins: [tailwindcss(), haloThemePlugin()],
-  lint: { options: { typeAware: true, typeCheck: true }, ignorePatterns: [".agents"] },
+  lint: {
+    options: { typeAware: true, typeCheck: true },
+    ignorePatterns: [".agents", "preview/**"],
+  },
   fmt: {
     printWidth: 100,
     tabWidth: 2,
@@ -14,7 +17,9 @@ export default defineConfig({
     insertFinalNewline: true,
     sortImports: {},
     sortTailwindcss: {},
-    ignorePatterns: [".agents"],
+    // preview/ 是 gen-preview-pages.mjs 生成的静态样张，脚本刻意把长属性拆成多行，
+    // 让格式化器合并回去只会每次重新生成都打一遍架，这里直接跳过。
+    ignorePatterns: [".agents", "preview/**"],
   },
   staged: {
     // 暂存区只有 md / html 时 vp check 的 lint 阶段会因「没有可 lint 的文件」直接退出 1，
