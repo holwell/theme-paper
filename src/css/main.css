@@ -756,13 +756,13 @@
     opacity: 0.72;
   }
 
-  /* 详情页的元信息行：时间、可见性、标签排在一起。
-     列表页不用它——那边拆成了上方的 .moment-head 和下方的 .moment-foot */
+  /* 详情页的元信息行：时间与可见性。
+     列表页不用它——那边拆成了上方的 .moment-head 和下方的 .moment-foot。
+     标签不在这一行：它和列表页一样落在页脚，两处读起来才是同一套东西。 */
   .moment-meta {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    /* 日期与标签之间刻意拉开一点：两者是不同的东西，靠太近会读成一串 */
     gap: 4px 22px;
     margin-bottom: 9px;
   }
@@ -1113,9 +1113,54 @@
     line-height: 2;
   }
 
-  /* 详情页没有 .moment-foot 那一层，位置要自己跟正文/图片拉开距离 */
-  .moment-detail .moment-place {
+  /* 详情页没有「点日期展开」那一层，编辑入口一直亮着；
+     位置由 .moment-foot 统一安排，和列表页同一行同一序 */
+  .moment-detail .moment-edit {
+    display: inline-flex;
+  }
+
+  /* 详情页的页脚（位置 / 标签 / 编辑）比列表页宽松一点：
+     这里只有一条瞬间，正文和页脚之间可以多留些白 */
+  .moment-detail .moment-foot {
     margin-top: 20px;
+  }
+
+  /* 超范围 / 已删除：仍然是瞬间详情的那一页，只是正文换成了说明。
+     不画卡片、不加重色，读起来像一段普通的页面文字。 */
+  .moment-hidden {
+    padding: 6px 0 8px;
+  }
+
+  .moment-hidden-title {
+    margin: 0 0 10px;
+    color: var(--color-ink);
+    font-family: var(--font-serif-cn);
+    font-size: 17px;
+    letter-spacing: 0.04em;
+  }
+
+  .moment-hidden-text {
+    margin: 0;
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    line-height: 1.9;
+  }
+
+  .moment-hidden-back {
+    display: inline-block;
+    margin-top: 22px;
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    transition: color 0.18s;
+  }
+
+  .moment-hidden-back:hover {
+    color: var(--color-accent);
   }
 
   /* 瞬间详情的评论区：和文章页一样不加分隔线，只靠留白分开 */
@@ -1650,6 +1695,42 @@
 
   .compose-status.is-error {
     color: var(--color-danger);
+  }
+
+  /* 删除：只在编辑既有瞬间时出现，沉在表单最底部。
+     默认是「一条安静的说明」而不是按钮块——破坏性操作不该长得像主按钮。 */
+  .compose-danger {
+    margin-top: 40px;
+    padding-top: 18px;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .compose-danger[hidden] {
+    display: none;
+  }
+
+  .compose-delete {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, currentcolor 40%, transparent);
+    text-underline-offset: 4px;
+    transition: color 0.18s;
+  }
+
+  .compose-delete:hover {
+    color: var(--color-danger);
+  }
+
+  .compose-delete:disabled {
+    opacity: 0.5;
+    cursor: default;
   }
 
   /* ---------- 附件库弹层 ---------- */
@@ -2504,6 +2585,27 @@
     font-size: 12px;
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.06em;
+  }
+
+  /* 未登录访客翻到最后一页时的展示范围提示。
+     刻意做成一行居中的小字、不加边框：它是「解释」而不是「警告」，
+     也不该看起来像还能继续往下翻的入口。 */
+  .moment-scope-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: 2px 8px;
+    margin: 12px 0 0;
+    color: var(--color-muted);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-align: center;
+  }
+
+  .moment-scope-tail {
+    opacity: 0.7;
   }
 
   /* ---------- 空状态 ---------- */

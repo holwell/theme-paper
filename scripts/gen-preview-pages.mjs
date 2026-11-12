@@ -31,7 +31,10 @@ const tail = shell.slice(shell.indexOf("</main>"));
 const page = (title, active, body) =>
   `${head
     .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
-    .replace(/<nav class="primary-nav"[\s\S]*?<\/nav>/, navHtml(active))}<main class="site-main">\n${body}\n        ${tail}`;
+    .replace(
+      /<nav class="primary-nav"[\s\S]*?<\/nav>/,
+      navHtml(active),
+    )}<main class="site-main">\n${body}\n        ${tail}`;
 
 // ---------- 分类（含子分类） ----------
 const CATS = [
@@ -231,9 +234,7 @@ const placeHtml = (loc) => {
       .join("&");
   const label = [loc.region, loc.place].filter(Boolean).join(" · ");
   const pin = `<a class="moment-pin" href="${q({ region: loc.region, place: loc.place })}" title="只看「${label}」" aria-label="只看「${label}」">${PIN}</a>`;
-  const region = loc.region
-    ? `<a href="${q({ region: loc.region })}">${loc.region}</a>`
-    : "";
+  const region = loc.region ? `<a href="${q({ region: loc.region })}">${loc.region}</a>` : "";
   const sep = loc.region && loc.place ? `<span class="moment-place-sep">·</span>` : "";
   const place = loc.place ? `<a href="${q({ place: loc.place })}">${loc.place}</a>` : "";
   return `
@@ -243,7 +244,10 @@ const placeHtml = (loc) => {
 // 一条瞬间的阅读顺序：日期 → 正文 → 图片 → 位置/标签/评论。
 // 日期独立成行放在最上面（时间轴的节点就落在这一行），
 // 底部那行三样东西全部左对齐，谁都不靠 margin-left:auto 推到远端。
-const momentItem = (m, i) => `              <li class="moment-item" style="animation-delay: ${i * 60}ms">
+const momentItem = (
+  m,
+  i,
+) => `              <li class="moment-item" style="animation-delay: ${i * 60}ms">
                 <div class="moment-head">
                   <span class="moment-when">
                     <button type="button" class="moment-time" data-moment-time aria-pressed="false">
@@ -265,7 +269,8 @@ const momentItem = (m, i) => `              <li class="moment-item" style="anima
                     ? `\n                <div class="moment-media">
                   <div class="moment-photos is-${m.photos}">${Array.from(
                     { length: m.photos },
-                    (_, k) => `\n                    <img src="${photo(k)}" alt="" loading="lazy" />`,
+                    (_, k) =>
+                      `\n                    <img src="${photo(k)}" alt="" loading="lazy" />`,
                   ).join("")}
                   </div>
                 </div>`
@@ -305,7 +310,41 @@ ${MOMENTS.map((m, i) => momentItem(m, i)).join("\n")}
               <span class="pagination-status">1 / 1</span>
               <span class="pagination-link is-disabled">下一页</span>
             </nav>
+
+            <p class="moment-scope-note">
+              <span>作者只展示最近 20 条瞬间</span>
+              <span class="moment-scope-tail">· 更早的瞬间不再对外展示</span>
+            </p>
           </section>`,
+);
+
+// ---------- 瞬间详情 ----------
+// 页脚和列表页同一套结构（位置 · 标签 · 编辑），只是编辑入口常亮：
+// 详情页没有「点日期展开」那一层，读者到这里就是要看这一条。
+const detail = MOMENTS[0];
+const momentDetail = page(
+  "瞬间 - 纸间",
+  "瞬间",
+  `          <article class="moment-detail">
+            <a class="back-link" href="./moments.html">← 返回瞬间</a>
+            <p class="moment-published-note" data-moment-published-note hidden></p>
+
+            <div class="moment-meta">
+              <span class="moment-time">
+                <time datetime="${detail.when.slice(0, 10)}">${detail.when}</time>
+              </span>
+            </div>
+
+            <div class="moment-content">${detail.html}</div>
+            <div class="moment-foot">${placeHtml(detail.location)}
+              <span class="moment-tags">${detail.tags
+                .map((t) => `<a href="./moments.html"># ${t}</a>`)
+                .join("")}</span>
+              <a class="moment-edit" href="./moments.html" data-moment-edit data-moment-name="moment-preview-0" aria-label="编辑这条瞬间" title="编辑这条瞬间">
+                ${PENCIL}
+              </a>
+            </div>
+          </article>`,
 );
 
 // ---------- 瞬间发布页（点「瞬间」二字弹出的全屏覆盖层） ----------
@@ -443,6 +482,12 @@ const composePage = page(
               </div>
 
               <p class="compose-status" data-compose-status role="status" aria-live="polite"></p>
+
+              <!-- 预览里刻意让删除一直亮着：静态页没有「编辑态」，
+                   想看它的样子只能让它常驻（线上由 main.ts 按 editingName 切换） -->
+              <div class="compose-danger" data-compose-danger>
+                <button type="button" class="compose-delete" data-compose-delete>删除这条瞬间</button>
+              </div>
             </form>
 
             <div class="compose-library" data-compose-library hidden>
@@ -520,9 +565,7 @@ const linkCard = (l, i) => `                <a
                       <path d="M7 17 17 7" />
                       <path d="M7 7h10v10" />
                     </svg>
-                  </div>${
-                    l.desc ? `\n                  <p>${l.desc}</p>` : ""
-                  }
+                  </div>${l.desc ? `\n                  <p>${l.desc}</p>` : ""}
                 </a>`;
 
 const links = page(
@@ -560,6 +603,7 @@ ${g.links.map((l, i) => linkCard(l, i)).join("\n")}
 writeFileSync(join(previewDir, "categories.html"), categories);
 writeFileSync(join(previewDir, "tags.html"), tags);
 writeFileSync(join(previewDir, "moments.html"), moments);
+writeFileSync(join(previewDir, "moment.html"), momentDetail);
 writeFileSync(
   join(previewDir, "moments-compose.html"),
   composePage.replace("<html ", '<html data-compose="1" '),
@@ -635,6 +679,6 @@ for (const [file, active] of Object.entries(ACTIVE)) {
   writeFileSync(p, s.replace(/<nav class="primary-nav"[\s\S]*?<\/nav>/, navHtml(active)));
 }
 
-console.log("预览已生成：categories.html / tags.html / moments.html / links.html");
+console.log("预览已生成：categories.html / tags.html / moments.html / moment.html / links.html");
 console.log("发布页：moments-compose.html / moments-library.html");
 console.log("导航已统一为：" + NAV.map(([l]) => l).join(" · "));

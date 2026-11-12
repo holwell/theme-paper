@@ -3,6 +3,9 @@
     <title th:text="|${title ?: '瞬间'} - ${site.title}|"></title>
   </template>
 
+  <!-- 和列表页共用同一个发布/编辑覆盖层：详情页的编辑按钮就地打开它 -->
+  <include src="partials/moment-compose.html"></include>
+
   <article
     class="moment-detail"
     th:with="
@@ -17,6 +20,9 @@
           : (#strings.isEmpty(loc.place) ? loc.region : loc.region + ' · ' + loc.place))}"
   >
     <a class="back-link" th:href="@{/moments}">← 返回瞬间</a>
+
+    <!-- 就地编辑保存后回到这一页，用同一套 sessionStorage 提示给一句确认 -->
+    <p class="moment-published-note" data-moment-published-note hidden></p>
 
     <div class="moment-meta">
       <span class="moment-time">
@@ -45,13 +51,6 @@
         </svg>
         <span th:text="${moment.spec.visible.toString() == 'PRIVATE' ? '私有' : '内部'}"></span>
       </span>
-      <span class="moment-tags" th:if="${not #lists.isEmpty(moment.spec.tags)}">
-        <a
-          th:each="t : ${moment.spec.tags}"
-          th:href="@{/moments(tag=${t})}"
-          th:text="|# ${t}|"
-        ></a>
-      </span>
     </div>
 
     <div
@@ -62,14 +61,69 @@
 
     <include src="moment-media.html"></include>
 
-    <!-- 位置和列表页一样落在左下角，两处一致，读者不会觉得是两套东西 -->
-    <div class="moment-place" th:if="${hasLoc}">
-      <!-- 和列表页一致：图标筛「地区 + 地点」，地点文字只筛地点 -->
+    <!--
+      页脚和列表页保持一致：位置（何地）· 标签（何题）· 编辑（动作），
+      全部左对齐连成一串，谁都不靠 margin-left:auto 推到远端。
+      详情页没有「点日期展开」那一层，所以编辑入口一直亮着（CSS 里放开）。
+    -->
+    <div class="moment-foot">
+      <!-- 位置和列表页一样落在左下角，两处一致，读者不会觉得是两套东西 -->
+      <span class="moment-place" th:if="${hasLoc}">
+        <!-- 和列表页一致：图标筛「地区 + 地点」，地点文字只筛地点 -->
+        <a
+          class="moment-pin"
+          th:href="@{/moments(region=${loc.region}, place=${loc.place})}"
+          th:title="|只看「${placeLabel}」|"
+          th:attr="aria-label=|只看「${placeLabel}」|"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+            <circle cx="12" cy="10" r="3" />
+          </svg>
+        </a>
+        <a
+          th:if="${not #strings.isEmpty(loc.region)}"
+          th:href="@{/moments(region=${loc.region})}"
+          th:text="${loc.region}"
+        ></a>
+        <span
+          class="moment-place-sep"
+          th:if="${not #strings.isEmpty(loc.region) and not #strings.isEmpty(loc.place)}"
+          >·</span
+        >
+        <a
+          th:if="${not #strings.isEmpty(loc.place)}"
+          th:href="@{/moments(place=${loc.place})}"
+          th:text="${loc.place}"
+        ></a>
+      </span>
+
+      <span class="moment-tags" th:if="${not #lists.isEmpty(moment.spec.tags)}">
+        <a th:each="t : ${moment.spec.tags}" th:href="@{/moments(tag=${t})}" th:text="|# ${t}|"></a>
+      </span>
+
+      <!--
+        编辑：复用列表页的同一个覆盖层，就地打开（脚本 preventDefault）。
+        href 指向 /moments?edit=<name> 只是给「JS 没跑起来」兜底——
+        那种情况下至少能落到列表页，而不是一个点了没反应的按钮。
+      -->
       <a
-        class="moment-pin"
-        th:href="@{/moments(region=${loc.region}, place=${loc.place})}"
-        th:title="|只看「${placeLabel}」|"
-        th:attr="aria-label=|只看「${placeLabel}」|"
+        class="moment-edit"
+        sec:authorize="!isAnonymous()"
+        th:href="@{/moments(edit=${moment.metadata.name})}"
+        data-moment-edit
+        th:attr="data-moment-name=${moment.metadata.name}"
+        aria-label="编辑这条瞬间"
+        title="编辑这条瞬间"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -81,25 +135,10 @@
           stroke-linejoin="round"
           aria-hidden="true"
         >
-          <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
-          <circle cx="12" cy="10" r="3" />
+          <path d="M12 20h9" />
+          <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
         </svg>
       </a>
-      <a
-        th:if="${not #strings.isEmpty(loc.region)}"
-        th:href="@{/moments(region=${loc.region})}"
-        th:text="${loc.region}"
-      ></a>
-      <span
-        class="moment-place-sep"
-        th:if="${not #strings.isEmpty(loc.region) and not #strings.isEmpty(loc.place)}"
-        >·</span
-      >
-      <a
-        th:if="${not #strings.isEmpty(loc.place)}"
-        th:href="@{/moments(place=${loc.place})}"
-        th:text="${loc.place}"
-      ></a>
     </div>
 
     <!--

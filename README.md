@@ -73,6 +73,8 @@ src/
 ├── partials/
 │   ├── layout.html       # 全站骨架：head / 页头 / 页脚
 │   ├── post-card.html    # 首页与归档共用的文章卡片
+│   ├── moment-media.html # 瞬间的图片 / 视频 / 音频版式
+│   ├── moment-compose.html # 瞬间发布 / 编辑覆盖层（列表页与详情页共用）
 │   └── pagination.html   # 分页
 ├── index.html            # 首页
 ├── post.html             # 文章详情
@@ -85,6 +87,7 @@ src/
 ├── author.html           # 作者归档
 ├── moments.html          # 瞬间列表（需安装 plugin-moments）
 ├── moment.html           # 瞬间详情（需安装 plugin-moments）
+├── moment-hidden.html    # 超范围 / 已删除的瞬间（插件渲染，404）
 ├── links.html            # 友链（自定义页面模板）
 └── error/404.html        # 404
 preview/                  # 静态设计预览，不参与构建
@@ -289,6 +292,19 @@ URL 是 `/moments?region=杭州市`、`/moments?place=西湖区某公司`，或�
 
 `{p}` 是 Thymeleaf 的路径变量占位：同名参数会填进路径、不会再出现在 query 里（`@{/order/{id}/details(id=3,action='show_all')}` → `/order/3/details?action=show_all`）。值为 `null` 的参数 Thymeleaf 会输出成无值参数（如 `?tag`），Halo 当空串处理，模板里的 `#lists.isEmpty` / `== ''` 都会挡掉，不影响筛选。
 
+#### 未登录展示范围（`viewScope`）
+
+插件设置里可以给未登录访客设一个可见范围（不限制 / 最近 N 条 / 某日期之后 / 最近 x 天·月·年）。范围是**读取时派生**的，不改写 `spec.visible`，所以改设置立刻生效、也不会污染数据。主题侧只有两处要配合：
+
+| 位置         | 做法                                                                                                                |
+| ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 列表最后一页 | `viewScope.restricted` 且 `not view.hasNext()` 时，在分页下面补一行「作者只展示最近 N 条瞬间 · 更早的不再对外展示」 |
+| 详情页       | 插件在超范围（或已删除）时渲染 `templates/moment-hidden.html`，状态码 404，主题提供同名文件即可覆盖                 |
+
+**提示为什么必须放在最后一页**：列表的 `total` 已经按范围收敛，访客翻到底看不到任何「还有更多」的暗示，不补这一行就会误以为作者只写过这些。`viewScope.restricted` 对登录用户恒为 `false`，作者自己永远看不到这句；`viewScope` 为 `null` 时整块不输出。
+
+`moment-hidden.html` 不另起炉灶：仍走 `layout`，内层仍用 `.moment-detail` 的栏宽与留白，只把正文换成一句提示——站点导航、页脚、字号都不变，读者不会觉得自己被弹出了站点。受限时把 `viewScope.text` 原样说出来（读者才知道不是坏了，是作者设了限）；非受限（多半是已删除）则说「它可能已经被删除了」。
+
 #### 图片布局（1–9 张）
 
 按朋友圈的方式排：**网格总宽固定，只改列数**，所以左边缘永远对齐，条目之间不会跳来跳去。
@@ -305,6 +321,10 @@ URL 是 `/moments?region=杭州市`、`/moments?place=西湖区某公司`，或�
 单图走 `width: auto` 而不是 `width: 100%`：后者会把图片拉伸到容器宽，比例一坏就在两侧留下空条。桌面下单图比多图网格宽（560 vs 432），是故意的——只有一张时应该给足信息量。
 
 共用片段在 `partials/moment-media.html`，`moments.html` 与 `moment.html` 都 `<include src="moment-media.html">`。片段里用 `content.medium.?[type.name == 'PHOTO']` 先把图片筛出来，再按 `#lists.size(photos)` 输出 `is-N` 类。
+
+#### 详情页的页脚
+
+标签和编辑入口都不在顶部：和列表页一样落在正文 / 图片之后那一行（位置 · 标签 · 编辑）。列表页这一行要「点日期才出现」，详情页没有那一层，所以编辑入口常亮——`.moment-detail .moment-edit { display: inline-flex }` 覆盖掉 `.moment-edit` 的 `display: none`。两处共用同一套 class 和同一个行序，读者不会觉得是两套东西。
 
 #### 详情页评论
 
@@ -405,6 +425,7 @@ html.is-compose-open .compose-page {
 | 发布瞬间           | `POST /apis/uc.api.moment.halo.run/v1alpha1/moments`                                                       |
 | 读取单条（编辑用） | `GET /apis/uc.api.moment.halo.run/v1alpha1/moments/{name}`                                                 |
 | 保存修改           | `PUT /apis/uc.api.moment.halo.run/v1alpha1/moments/{name}`                                                 |
+| 删除               | `DELETE /apis/uc.api.moment.halo.run/v1alpha1/moments/{name}`                                              |
 | 标签补全           | `GET /apis/uc.api.moment.halo.run/v1alpha1/tags?name=`                                                     |
 | 上传图片           | `POST /apis/uc.api.storage.halo.run/v1alpha1/attachments/-/upload`（multipart，字段名 `file`）             |
 | 查图片地址         | `GET /apis/uc.api.storage.halo.run/v1alpha1/attachments`（`fieldSelector=metadata.name=...`）              |
@@ -413,12 +434,14 @@ html.is-compose-open .compose-page {
 - **为什么不用控制台接口**：控制台要 `plugin:moments:manage` 权限，主题端拿不到；UC 接口只要求「已登录」，`owner` / `approved` 由服务端写入。
 - **不需要 CSRF 令牌**：Halo 的 `CsrfConfigurer` 把 `/api/**`、`/apis/**` 排除在 CSRF 保护之外，只有页面表单提交才校验。
 - **图片地址是异步算出来的**：上传接口返回的 `status.permalink` 可能还是空的，要等 reconciler。拿到 `metadata.name` 后按名字轮询，最多约 5 秒。
-- **发表后回列表并带一句话**：私有瞬间不进公开列表，刷新后页面上看不出变化，容易被当成失败。所以用 `sessionStorage` 把提示带到 `/moments`，在标题下显示。
+- **发表后回到「进来时那一页」，不是回首页**：覆盖层是挂在当前页上的，读者可能正翻在 `/moments/page/3`，也可能带着 `?tag=日常`。提交完一律 `window.location.href = pathname + search`，位置不跳。私有瞬间不进公开列表，刷新后页面上看不出变化，容易被当成失败，所以再用 `sessionStorage` 带一句话回去，在标题下显示。
 - **自定义发布时间**：`create()` 只在 `releaseTime` 为 null 时填当前时间，客户端传的值会被保留。前端限制最晚到此刻——列表按 `releaseTime` 倒序，未来时间会把瞬间顶到最前面并立刻公开。
 
 #### 前台编辑瞬间：同一个表单，换一种提交方式
 
 编辑**不是另一个界面**，就是复用上面这层覆盖层：点瞬间页脚里的铅笔（和评论气泡一样，点日期后才出现，且只给登录用户看）→ 读出这条瞬间 → 预填 → 提交时换成 `PUT`。
+
+覆盖层本身抽在 `partials/moment-compose.html`，`moments.html` 与 `moment.html` 都 `<include>` 同一份。详情页的铅笔因此可以**就地打开**，不用先跳回列表——那正是这一版要消掉的割裂感。详情页上它是 `<a href="/moments?edit=<name>">`（没有脚本时的兜底），脚本会 `preventDefault()` 拦住跳转；直接访问带 `?edit=` 的列表页时，脚本接住参数后立刻用 `replaceState` 把参数抹掉，否则保存回跳会再弹一次。
 
 三个不能省的细节：
 
@@ -431,7 +454,17 @@ html.is-compose-open .compose-page {
 - **图片分三种来源**：新选的本地 `File`、附件库选中的地址、粘贴的外链。统一成同一种结构（`{ url, file?, originType }`），九宫格里增删拖动就不用分几套逻辑；提交时只有本地文件需要上传，另外两类原样带回去。
 - **编辑不写草稿**。草稿只服务「新建」，混进来会把上次没写完的内容盖掉，而且远端图片也塞不进 IndexedDB。
 - **读失败就退回新建态**。留在编辑态的话，用户往空表单里写点东西再提交，会拿这份空内容把原来那条盖掉。
-- 保存成功后同样用 `sessionStorage` 带一句话回列表（「已保存修改。」）。
+- 保存成功后同样用 `sessionStorage` 带一句话回去（「已保存修改。」），回到的仍是当前这一页；在详情页就地保存时就是原地刷新。
+
+#### 删除：只在编辑态出现
+
+删除按钮沉在表单最底部、分隔线下面，`setEditing(name)` 时 `hidden` 才放开——新建状态下没有东西可删，而吸顶的顶栏里挂一个常驻的破坏性按钮太容易在点「保存」时误触。
+
+```js
+DELETE / apis / uc.api.moment.halo.run / v1alpha1 / moments / { name };
+```
+
+走 UC 而不是控制台接口：前者校验「这条是不是你自己的」，后者要 `plugin:moments:manage`。`window.confirm` 先问一次，删完回列表（详情页那条已经不存在了，不能停在原地）；在列表页上删则留在当前这一页。
 
 ## 友链（依赖「链接」插件）
 

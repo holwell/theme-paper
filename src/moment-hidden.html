@@ -1,0 +1,37 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|${title ?: '瞬间'} - ${site.title}|"></title>
+  </template>
+
+  <!--
+    plugin-moments 在两种情况下会渲染这个模板（HTTP 状态码都是 404）：
+      1. 这条瞬间超出了「未登录展示范围」；
+      2. 这条瞬间已经被删除。
+    两种情况都不给 moment 对象，所以这里只能拿到 title 与 viewScope。
+
+    它不是一张独立页面：外层仍走主题的 layout，内层仍用 .moment-detail 的
+    尺寸与留白——站点导航、页脚、栏宽都不变，只把正文换成一句提示。
+    这样读者不会觉得自己被弹出了站点，只是这一条看不到了。
+  -->
+  <article class="moment-detail">
+    <a class="back-link" th:href="@{/moments}">← 返回瞬间</a>
+
+    <div class="moment-hidden">
+      <p class="moment-hidden-title">这条瞬间不在展示范围内</p>
+
+      <!-- 受限时说出范围本身，读者才知道「不是坏了，是作者设了限」 -->
+      <p
+        class="moment-hidden-text"
+        th:if="${viewScope != null and viewScope.restricted}"
+        th:text="${viewScope.text}"
+      >
+        作者只展示最近 20 条瞬间
+      </p>
+      <p class="moment-hidden-text" th:unless="${viewScope != null and viewScope.restricted}">
+        它可能已经被删除了。
+      </p>
+
+      <a class="moment-hidden-back" th:href="@{/moments}">看看其他瞬间</a>
+    </div>
+  </article>
+</include>

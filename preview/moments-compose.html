@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light" />
     <meta name="theme-color" content="#f4edcf" />
     <title>发表瞬间 - 纸间</title>
-    <link rel="stylesheet" href="./assets/style-d2417471.css" />
+    <link rel="stylesheet" href="./assets/style-eb3c791c.css" />
   </head>
   <body>
     <div class="public-site">
@@ -155,6 +155,12 @@
               </div>
 
               <p class="compose-status" data-compose-status role="status" aria-live="polite"></p>
+
+              <!-- 预览里刻意让删除一直亮着：静态页没有「编辑态」，
+                   想看它的样子只能让它常驻（线上由 main.ts 按 editingName 切换） -->
+              <div class="compose-danger" data-compose-danger>
+                <button type="button" class="compose-delete" data-compose-delete>删除这条瞬间</button>
+              </div>
             </form>
 
             <div class="compose-library" data-compose-library hidden>
@@ -231,6 +237,6 @@
         </nav>
       </footer>
     </div>
-    <script type="module" src="./assets/main-513c0f45.js"></script>
+    <script type="module" src="./assets/main-7e5f3e1d.js"></script>
   </body>
 </html>

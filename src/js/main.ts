@@ -369,7 +369,8 @@ const draftStore = async <T>(
   });
 };
 
-const readDraft = () => draftStore<ComposeDraft | undefined>("readonly", (store) => store.get(DRAFT_KEY));
+const readDraft = () =>
+  draftStore<ComposeDraft | undefined>("readonly", (store) => store.get(DRAFT_KEY));
 const writeDraft = (draft: ComposeDraft) =>
   draftStore<IDBValidKey>("readwrite", (store) => store.put(draft, DRAFT_KEY));
 const dropDraft = () => draftStore<undefined>("readwrite", (store) => store.delete(DRAFT_KEY));
@@ -386,13 +387,20 @@ if (composePage) {
 
   const setComposeOpen = (open: boolean) => {
     document.documentElement.classList.toggle("is-compose-open", open);
-    if (open) composePage.scrollTop = 0;
-    else closeOverlays();
+    if (open) {
+      composePage.scrollTop = 0;
+      ensureLocations();
+    } else closeOverlays();
   };
 
   /* 打开覆盖层之前要做的收尾（从编辑态退回新建态）。
      真正的实现要等下面那些表单元素都拿到手才写得出来，所以留个钩子。 */
   let beforeOpenCompose: () => void = () => {};
+
+  /* 位置补全的数据（「我的瞬间」里出现过的地区 / 地点）只在第一次打开
+     覆盖层时才去拉。详情页也挂着这层覆盖层，但多数时候读者只是来看一条
+     瞬间的，不该为它多打一个请求。 */
+  let ensureLocations: () => void = () => {};
 
   document.querySelectorAll<HTMLAnchorElement>("[data-compose-open]").forEach((link) => {
     // href 指向 /moments，只给「没登录 / JS 没跑起来」兜底
@@ -430,7 +438,9 @@ if (composePage) {
   const addButton = composePage.querySelector<HTMLButtonElement>("[data-compose-add]");
   const sourceMenu = composePage.querySelector<HTMLElement>("[data-compose-source]");
   const sourceLocal = composePage.querySelector<HTMLButtonElement>("[data-compose-source-local]");
-  const sourceLibrary = composePage.querySelector<HTMLButtonElement>("[data-compose-source-library]");
+  const sourceLibrary = composePage.querySelector<HTMLButtonElement>(
+    "[data-compose-source-library]",
+  );
   const sourceLink = composePage.querySelector<HTMLButtonElement>("[data-compose-source-link]");
   const linkField = composePage.querySelector<HTMLElement>("[data-compose-link]");
   const linkInput = composePage.querySelector<HTMLInputElement>("[data-compose-link-input]");
@@ -444,12 +454,16 @@ if (composePage) {
   const libraryPageLabel = composePage.querySelector<HTMLElement>("[data-compose-library-page]");
   const libraryPrev = composePage.querySelector<HTMLButtonElement>("[data-compose-library-prev]");
   const libraryNext = composePage.querySelector<HTMLButtonElement>("[data-compose-library-next]");
-  const libraryConfirm = composePage.querySelector<HTMLButtonElement>("[data-compose-library-confirm]");
+  const libraryConfirm = composePage.querySelector<HTMLButtonElement>(
+    "[data-compose-library-confirm]",
+  );
   const libraryClose = composePage.querySelector<HTMLButtonElement>("[data-compose-library-close]");
   const fileInput = composePage.querySelector<HTMLInputElement>("[data-compose-file]");
   const submitButton = composePage.querySelector<HTMLButtonElement>("[data-compose-submit]");
   const statusEl = composePage.querySelector<HTMLElement>("[data-compose-status]");
-  const locationToggle = composePage.querySelector<HTMLButtonElement>("[data-compose-location-toggle]");
+  const locationToggle = composePage.querySelector<HTMLButtonElement>(
+    "[data-compose-location-toggle]",
+  );
   const locationPanel = composePage.querySelector<HTMLElement>("[data-compose-location]");
   const locationLabel = composePage.querySelector<HTMLElement>("[data-compose-location-label]");
   const regionInput = composePage.querySelector<HTMLInputElement>("[data-compose-region]");
@@ -457,8 +471,12 @@ if (composePage) {
   const regionSuggest = composePage.querySelector<HTMLElement>("[data-compose-region-suggest]");
   const placeSuggest = composePage.querySelector<HTMLElement>("[data-compose-place-suggest]");
   const timeInput = composePage.querySelector<HTMLInputElement>("[data-compose-time]");
-  const locationVisibleGroup = composePage.querySelector<HTMLElement>("[data-compose-location-visible]");
+  const locationVisibleGroup = composePage.querySelector<HTMLElement>(
+    "[data-compose-location-visible]",
+  );
   const visibleGroup = composePage.querySelector<HTMLElement>("[data-compose-visible]");
+  const dangerRow = composePage.querySelector<HTMLElement>("[data-compose-danger]");
+  const deleteButton = composePage.querySelector<HTMLButtonElement>("[data-compose-delete]");
 
   if (
     form &&
@@ -493,7 +511,9 @@ if (composePage) {
     libraryPrev &&
     libraryNext &&
     libraryConfirm &&
-    libraryClose
+    libraryClose &&
+    dangerRow &&
+    deleteButton
   ) {
     /* 图片有两种来源：新选的本地文件，和编辑时从服务端带回来的地址。
        统一成同一种结构，九宫格的增删与拖动就不用分两套逻辑。 */
@@ -623,7 +643,9 @@ if (composePage) {
         });
         if (!response.ok) return [];
         const data = await response.json();
-        return Array.isArray(data) ? data.filter((item): item is string => typeof item === "string") : [];
+        return Array.isArray(data)
+          ? data.filter((item): item is string => typeof item === "string")
+          : [];
       } catch {
         return [];
       }
@@ -883,7 +905,9 @@ if (composePage) {
       addButton.setAttribute("aria-expanded", String(open));
     };
 
-    addButton.addEventListener("click", () => setSourceMenu(sourceMenu.hidden));
+    // Boolean() 是给类型检查的：DOM lib 把 hidden 声明成 boolean | "until-found"，
+    // 直接传进 setSourceMenu(open: boolean) 会被类型检查拦下
+    addButton.addEventListener("click", () => setSourceMenu(Boolean(sourceMenu.hidden)));
 
     // 点别处关掉菜单。菜单里那一项也会冒泡到这里，所以先判一下来源
     document.addEventListener("click", (event) => {
@@ -1016,7 +1040,9 @@ if (composePage) {
         // 筛完可能这一页恰好没有图（一页全被非图片附件占满），别当成「库是空的」
         libraryBody.replaceChildren(
           libraryNote(
-            libraryPages > 1 ? "这一页没有图片，翻一页看看。" : "附件库还没有图片，先用上传或外链吧。",
+            libraryPages > 1
+              ? "这一页没有图片，翻一页看看。"
+              : "附件库还没有图片，先用上传或外链吧。",
           ),
         );
         libraryPager.hidden = libraryPages <= 1;
@@ -1115,7 +1141,9 @@ if (composePage) {
         libraryItems = [];
         libraryLoaded = false;
         const reason = error instanceof Error && error.message ? error.message : "请求失败";
-        libraryBody.replaceChildren(libraryNote(`附件库暂时读不到（${reason}），先用上传或外链吧。`));
+        libraryBody.replaceChildren(
+          libraryNote(`附件库暂时读不到（${reason}），先用上传或外链吧。`),
+        );
         libraryCount.textContent = "";
         libraryConfirm.disabled = true;
       }
@@ -1175,7 +1203,9 @@ if (composePage) {
       let target = from;
 
       const clearMarks = () => {
-        grid.querySelectorAll(".is-drop-target").forEach((el) => el.classList.remove("is-drop-target"));
+        grid
+          .querySelectorAll(".is-drop-target")
+          .forEach((el) => el.classList.remove("is-drop-target"));
       };
 
       const onMove = (moveEvent: PointerEvent) => {
@@ -1239,10 +1269,12 @@ if (composePage) {
         if (!response.ok) return;
         const data = await response.json();
         locationPool = (data.items ?? [])
-          .map((item: { moment?: { spec?: { location?: { region?: string; place?: string } } } }) => ({
-            region: item?.moment?.spec?.location?.region ?? "",
-            place: item?.moment?.spec?.location?.place ?? "",
-          }))
+          .map(
+            (item: { moment?: { spec?: { location?: { region?: string; place?: string } } } }) => ({
+              region: item?.moment?.spec?.location?.region ?? "",
+              place: item?.moment?.spec?.location?.place ?? "",
+            }),
+          )
           .filter((loc: { region: string; place: string }) => loc.region || loc.place);
       } catch {
         locationPool = [];
@@ -1514,7 +1546,8 @@ if (composePage) {
         appendInline(template.content);
       } else {
         blocks.forEach((block, index) => {
-          if (index > 0) fragment.append(document.createElement("br"), document.createElement("br"));
+          if (index > 0)
+            fragment.append(document.createElement("br"), document.createElement("br"));
           appendInline(block);
         });
       }
@@ -1562,6 +1595,8 @@ if (composePage) {
     const setEditing = (name: string | null) => {
       editingName = name;
       submitButton.textContent = name ? "保存" : "发表";
+      // 删除只在编辑既有瞬间时出现：新建状态下没有东西可删
+      dangerRow.hidden = name === null;
     };
 
     /** 把表单退回「新建」状态。编辑完取消、或者点标题重新开一张，都走这里 */
@@ -1638,18 +1673,36 @@ if (composePage) {
         // 会拿这份空内容把原来那条盖掉
         setEditing(null);
         setStatus(
-          error instanceof Error ? `没能读到这条瞬间，已取消编辑。${error.message}` : "没能读到这条瞬间。",
+          error instanceof Error
+            ? `没能读到这条瞬间，已取消编辑。${error.message}`
+            : "没能读到这条瞬间。",
           true,
         );
       }
     };
 
-    document.querySelectorAll<HTMLButtonElement>("[data-moment-edit]").forEach((button) => {
-      button.addEventListener("click", () => {
-        const name = button.dataset.momentName;
-        if (name) void openEdit(name);
+    /* 列表页是 <button>，详情页是 <a href="/moments?edit=…">。
+       后者那个 href 只是没有脚本时的兜底；有脚本就拦住跳转、就地打开，
+       否则点一下编辑会把人从正在读的这条瞬间上带走。 */
+    document.querySelectorAll<HTMLElement>("[data-moment-edit]").forEach((element) => {
+      element.addEventListener("click", (event) => {
+        const name = element.dataset.momentName;
+        if (!name) return;
+        event.preventDefault();
+        void openEdit(name);
       });
     });
+
+    /* 兜底那条路：直接访问 /moments?edit=<name> 时把它接住。
+       接住之后立刻把参数从地址栏抹掉——不然保存完回跳会再弹一次编辑，
+       刷新也会重新打开。 */
+    const editParam = new URLSearchParams(window.location.search).get("edit");
+    if (editParam) {
+      const clean = new URL(window.location.href);
+      clean.searchParams.delete("edit");
+      window.history.replaceState(null, "", clean.pathname + clean.search + clean.hash);
+      void openEdit(editParam);
+    }
 
     // 点标题「瞬间」= 新建：如果刚从编辑态出来，先把表单清干净
     beforeOpenCompose = () => {
@@ -1664,6 +1717,11 @@ if (composePage) {
       if (!region && !place) return null;
       return { region: region || null, place: place || null, visible: locationVisible };
     };
+
+    /* 发表 / 保存 / 删除之后要回到的地址：就是当前这一页。
+       路径里带着 /page/N，查询里带着 ?tag= 之类的筛选，两者都不该被丢掉。
+       ?edit= 在打开编辑时已经从地址栏抹掉了，不会自己再弹一次。 */
+    const returnUrl = () => window.location.pathname + window.location.search;
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -1752,21 +1810,65 @@ if (composePage) {
         if (!response.ok) throw new Error(await describeFailure(response));
 
         if (isEdit) {
-          sessionStorage.setItem("paper:moment-published", "已保存修改。");
+          if (publishedNote) sessionStorage.setItem("paper:moment-published", "已保存修改。");
         } else {
           await dropDraft().catch(() => {});
-          sessionStorage.setItem(
-            "paper:moment-published",
-            visible === "PUBLIC" ? "已发表一条瞬间。" : "已存下一条私有瞬间，只有你自己能看到。",
-          );
+          if (publishedNote) {
+            sessionStorage.setItem(
+              "paper:moment-published",
+              visible === "PUBLIC" ? "已发表一条瞬间。" : "已存下一条私有瞬间，只有你自己能看到。",
+            );
+          }
         }
-        window.location.href = "/moments";
+        /* 回到「进来时那一页」：从 /moments/page/3 或带 ?tag= 的列表点发表，
+           跳回首页会把阅读位置整个抹掉，看起来像是被踢出了自己刚在看的上下文。
+           提示语只在有承载它的页面时才写进 sessionStorage，否则会留到下一次
+           访问列表时才冒出来。 */
+        window.location.href = returnUrl();
       } catch (error) {
         setStatus(
-          error instanceof Error ? error.message : isEdit ? "保存失败，请稍后再试。" : "发布失败，请稍后再试。",
+          error instanceof Error
+            ? error.message
+            : isEdit
+              ? "保存失败，请稍后再试。"
+              : "发布失败，请稍后再试。",
           true,
         );
         submitButton.disabled = false;
+      }
+    });
+
+    /* ---------- 删除 ----------
+       只走 UC 接口：它校验「这条是不是你自己的」，控制台接口对普通作者没权限。
+       删完不能再停在详情页（那条已经不存在了），一律回列表；
+       在列表页上删则留在当前这一页，位置不跳。 */
+    deleteButton.addEventListener("click", async () => {
+      if (!editingName) return;
+      if (!window.confirm("删除后无法恢复，确定删除这条瞬间吗？")) return;
+
+      const name = editingName;
+      const fromDetail = document.querySelector(".moment-detail") !== null;
+      deleteButton.disabled = true;
+      submitButton.disabled = true;
+      setStatus("正在删除…");
+      try {
+        const response = await fetch(`${MOMENT_API}/${name}`, {
+          method: "DELETE",
+          credentials: "same-origin",
+        });
+        if (!response.ok) {
+          throw new Error(
+            response.status === 403
+              ? "当前账号没有删除这条瞬间的权限。"
+              : await describeFailure(response),
+          );
+        }
+        if (publishedNote) sessionStorage.setItem("paper:moment-published", "已删除这条瞬间。");
+        window.location.href = fromDetail ? "/moments" : returnUrl();
+      } catch (error) {
+        deleteButton.disabled = false;
+        submitButton.disabled = false;
+        setStatus(error instanceof Error ? error.message : "删除失败，请稍后再试。", true);
       }
     });
 
@@ -1789,8 +1891,14 @@ if (composePage) {
       return false;
     };
 
+    let locationsRequested = false;
+    ensureLocations = () => {
+      if (locationsRequested) return;
+      locationsRequested = true;
+      void loadLocations();
+    };
+
     renderGrid();
-    void loadLocations();
     void restoreDraft();
   }
 }
