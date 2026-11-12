@@ -968,7 +968,7 @@
 
   .moment-comment-toggle:hover,
   .moment-edit:hover,
-  .moment-comment-toggle[aria-expanded='true'] {
+  .moment-comment-toggle[aria-expanded="true"] {
     color: var(--color-accent);
     opacity: 1;
   }
@@ -1512,7 +1512,7 @@
     transition: transform 0.2s;
   }
 
-  .compose-row[aria-expanded='true'] .compose-row-chevron {
+  .compose-row[aria-expanded="true"] .compose-row-chevron {
     transform: rotate(90deg);
   }
 
@@ -2166,6 +2166,24 @@
 
   .article-meta a:hover {
     color: var(--color-accent);
+  }
+
+  /* 编辑入口：图标 + 文字，与阅读数同字号，跟着展开区一起出现。
+     只有登录后模板才渲染这个 <a>，游客那边根本没有它，所以不用再写隐藏规则。 */
+  .article-meta-edit {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .article-meta-edit svg {
+    width: 12px;
+    height: 12px;
+    opacity: 0.8;
+  }
+
+  .article-meta-edit:hover svg {
+    opacity: 1;
   }
 
   /* 分类之间的间隔点 */

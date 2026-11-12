@@ -10,6 +10,9 @@
         分类与阅读数默认收起，点日期展开。理由：这两项对「读这篇文章」没有帮助，
         但偶尔又想核对，所以做成可展开而不是直接删掉。
         没有分类也没有阅读数时，日期就退化成纯文本，不给一个点了没反应的按钮。
+        编辑入口排在阅读数之后，跟着一起展开：它是「顺手改一下」的动作，
+        平时不该占位。模板用 sec:authorize 挡掉游客，未登录时整段 <a> 不渲染，
+        不会留下一个空位。
       -->
       <div
         class="article-meta"
@@ -46,6 +49,34 @@
             ></a>
           </span>
           <span th:if="${hasVisit}" th:text="|${post.stats.visit} 次阅读|"></span>
+
+          <!--
+            跳后台编辑器。returnToView=true 让 console 保存后能回到这篇文章；
+            target=_blank 是为了不把正在读的页面顶掉。
+          -->
+          <a
+            class="article-meta-edit"
+            sec:authorize="!isAnonymous()"
+            th:href="@{/console/posts/editor(name=${post.metadata.name}, returnToView=true)}"
+            target="_blank"
+            rel="noopener"
+            title="在后台编辑这篇文章"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+            </svg>
+            <span>编辑</span>
+          </a>
         </span>
       </div>
     </header>

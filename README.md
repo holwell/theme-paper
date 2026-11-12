@@ -135,6 +135,7 @@ preview/                  # 静态设计预览，不参与构建
 - 折叠状态用 `hidden` 属性表达，不靠 CSS 类。这样脚本没加载时用户看到的只是「没有这两项」，而不是一条空白或一个点了没反应的按钮。
 - 按钮带 `aria-expanded` / `aria-controls`，展开时日期变赭石色、title 改成「隐藏分类与阅读数」。
 - 分类和阅读数都没有时，日期退化成纯 `<time>`，不渲染按钮。
+- 阅读数后面跟一个「编辑」入口（铅笔图标 + 文字），跳 `/console/posts/editor?name=...&returnToView=true`。它挂 `sec:authorize="!isAnonymous()"`，未登录时整个 `<a>` 都不渲染，不会留下一个空位；`returnToView=true` 让 console 保存后能回到这篇文章，`target="_blank"` 是为了不把正在读的页面顶掉。
 
 页面底部同理做了减法：**标签区和上下篇导航都不画上边框**，`.post-nav` 也不留 `padding-top`。正文、标签、翻页三块靠留白分隔，加线只会把本来就短的一页切得零碎。
 
