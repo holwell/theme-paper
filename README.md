@@ -8,20 +8,20 @@
 
 所有配色与版心宽度定义在 `src/css/main.css` 的 `@theme` 中，改一处即可全站生效：
 
-| 令牌 | 值 | 用途 |
-| --- | --- | --- |
-| `--color-paper` | `#f4edcf` | 页面底色 |
-| `--color-card` | `#fff9e0` | 卡片底色 |
-| `--color-ink` | `#322d23` | 标题 / 主文字 |
-| `--color-body` | `#625b4d` | 首页摘要（暖褐，短句氛围） |
-| `--color-prose` | `#2d2d2d` | 文章正文（中性深灰，长文阅读） |
-| `--color-muted` | `#786f5e` | 次要信息 |
-| `--color-line` | `#ded4b8` | 分隔线 / 描边 |
-| `--color-accent` | `#9c6c32` | 强调色（链接悬停、激活态） |
-| `--color-link` | `#0c498b` | 正文内链接 |
-| `--container-panel` | `920px` | 页头 / 页脚版心 |
-| `--container-list` | `740px` | 列表 / 内页版心 |
-| `--container-article` | `720px` | 文章版心 |
+| 令牌                  | 值        | 用途                           |
+| --------------------- | --------- | ------------------------------ |
+| `--color-paper`       | `#f4edcf` | 页面底色                       |
+| `--color-card`        | `#fff9e0` | 卡片底色                       |
+| `--color-ink`         | `#322d23` | 标题 / 主文字                  |
+| `--color-body`        | `#625b4d` | 首页摘要（暖褐，短句氛围）     |
+| `--color-prose`       | `#2d2d2d` | 文章正文（中性深灰，长文阅读） |
+| `--color-muted`       | `#786f5e` | 次要信息                       |
+| `--color-line`        | `#ded4b8` | 分隔线 / 描边                  |
+| `--color-accent`      | `#9c6c32` | 强调色（链接悬停、激活态）     |
+| `--color-link`        | `#0c498b` | 正文内链接                     |
+| `--container-panel`   | `920px`   | 页头 / 页脚版心                |
+| `--container-list`    | `740px`   | 列表 / 内页版心                |
+| `--container-article` | `720px`   | 文章版心                       |
 
 因为用了 Tailwind v4 的 `@theme`，同时也会生成 `bg-paper`、`text-ink`、`border-line`、`max-w-list` 等工具类，可直接在模板中使用。
 
@@ -38,12 +38,12 @@
 
 京华只有 **400**。字重规则沿用参考站：
 
-| 层级 | 字重 | 说明 |
-|---|---|---|
-| 站名 / 卡片标题 / 页面 h1 / 文章 h1 / 友链 h2 / 归档年份 / 空状态 | **600** | 京华无粗体，浏览器**合成伪粗** |
-| 正文内小标题 `.prose h1~h6` | **400** | 与参考站一致，只靠字号（25/21px 对正文 18px）区分 |
-| 正文 `<strong>` | **600** | 同上，合成伪粗。18px 下几乎无损，且符合读者预期 |
-| 日期 / 分页 / 页脚 / 角标（`.post-pin`）/ 表头（`.prose th`） | 400–600 | 无衬线系统字体，有**真粗体**，不涉及合成 |
+| 层级                                                              | 字重    | 说明                                              |
+| ----------------------------------------------------------------- | ------- | ------------------------------------------------- |
+| 站名 / 卡片标题 / 页面 h1 / 文章 h1 / 友链 h2 / 归档年份 / 空状态 | **600** | 京华无粗体，浏览器**合成伪粗**                    |
+| 正文内小标题 `.prose h1~h6`                                       | **400** | 与参考站一致，只靠字号（25/21px 对正文 18px）区分 |
+| 正文 `<strong>`                                                   | **600** | 同上，合成伪粗。18px 下几乎无损，且符合读者预期   |
+| 日期 / 分页 / 页脚 / 角标（`.post-pin`）/ 表头（`.prose th`）     | 400–600 | 无衬线系统字体，有**真粗体**，不涉及合成          |
 
 关于伪粗：它会把宋体「横细竖粗」的对比压平，大字号下能看出笔画发闷。曾试过全部改 400、靠字号和字距补层次，但 20–26px 的卡片标题对 15px 摘要只差 1.5 倍，400 时层次压不住正文——所以最终回到参考站的方案，接受伪粗。
 
@@ -94,20 +94,20 @@ preview/                  # 静态设计预览，不参与构建
 
 ## 页面清单
 
-| 路由 | 模板 | 说明 |
-| --- | --- | --- |
-| `/` | `index.html` | 文章流 |
-| `/archives/{slug}` | `post.html` | 文章详情 |
-| `/archives` | `archives.html` | 按年归档 |
-| `/categories` | `categories.html` | 分类索引 |
-| `/categories/{slug}` | `category.html` | 分类下的文章 |
-| `/tags` | `tags.html` | 标签云 |
-| `/tags/{slug}` | `tag.html` | 标签下的文章 |
-| `/authors/{name}` | `author.html` | 作者归档 |
-| `/moments` | `moments.html` | 瞬间列表，见下 |
-| `/moments/{name}` | `moment.html` | 单条瞬间 |
-| `/links` | `links.html` | 友链，由「链接」插件提供，见下 |
-| `/{slug}` | `page.html` | 独立页面 |
+| 路由                 | 模板              | 说明                           |
+| -------------------- | ----------------- | ------------------------------ |
+| `/`                  | `index.html`      | 文章流                         |
+| `/archives/{slug}`   | `post.html`       | 文章详情                       |
+| `/archives`          | `archives.html`   | 按年归档                       |
+| `/categories`        | `categories.html` | 分类索引                       |
+| `/categories/{slug}` | `category.html`   | 分类下的文章                   |
+| `/tags`              | `tags.html`       | 标签云                         |
+| `/tags/{slug}`       | `tag.html`        | 标签下的文章                   |
+| `/authors/{name}`    | `author.html`     | 作者归档                       |
+| `/moments`           | `moments.html`    | 瞬间列表，见下                 |
+| `/moments/{name}`    | `moment.html`     | 单条瞬间                       |
+| `/links`             | `links.html`      | 友链，由「链接」插件提供，见下 |
+| `/{slug}`            | `page.html`       | 独立页面                       |
 
 ### 列表页的变量是「列表」，不是分页对象
 
@@ -156,10 +156,10 @@ preview/                  # 静态设计预览，不参与构建
 
 模板变量：
 
-| 页面 | 变量 |
-| --- | --- |
+| 页面           | 变量                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------- |
 | `moments.html` | `moments`（`UrlContextListResult<MomentVo>`）、`tags`（`List<MomentTagVo>`）、`title` |
-| `moment.html` | `moment`（`MomentVo`）、`title` |
+| `moment.html`  | `moment`（`MomentVo`）、`title`                                                       |
 
 几条实现约定：
 
@@ -228,11 +228,10 @@ EL1025E: The collection has '0' elements, index '0' is invalid
 正确写法是 `#lists.isEmpty()`——`param` 的值类型是 `List<String>`，这个正好对得上：
 
 ```html
-th:with="
-  tagParam=${#lists.isEmpty(param.tag) or param.tag[0] == '' ? null : param.tag[0]},
-  regionParam=${#lists.isEmpty(param.region) or param.region[0] == '' ? null : param.region[0]},
-  placeParam=${#lists.isEmpty(param.place) or param.place[0] == '' ? null : param.place[0]},
-  hasLocationFilter=${regionParam != null or placeParam != null}"
+th:with=" tagParam=${#lists.isEmpty(param.tag) or param.tag[0] == '' ? null : param.tag[0]},
+regionParam=${#lists.isEmpty(param.region) or param.region[0] == '' ? null : param.region[0]},
+placeParam=${#lists.isEmpty(param.place) or param.place[0] == '' ? null : param.place[0]},
+hasLocationFilter=${regionParam != null or placeParam != null}"
 ```
 
 `or` 是短路的，空集合时 `param.tag[0]` 根本不会被求值；`?tag=`（空串）也挡掉了，否则筛选条会冒出一个空的筛选项。
@@ -240,9 +239,8 @@ th:with="
 **页码不要在模板里解析。** `#numbers` 只做格式化（`formatInteger` / `formatDecimal` / `formatCurrency` / `formatPercent` / `sequence`），**没有 `toInteger`**，写 `#numbers.toInteger(...)` 会抛 `EL1004E`。直接借 Halo 注入的 `moments.page`——它是 `ListResult` 上的 `int`，和同样能用的 `moments.total` 是同一个对象：
 
 ```html
-view=${hasLocationFilter
-  ? momentFinder.list({ page: moments.page, size: 10, region: regionParam, place: placeParam })
-  : moments}
+view=${hasLocationFilter ? momentFinder.list({ page: moments.page, size: 10, region: regionParam,
+place: placeParam }) : moments}
 ```
 
 `momentFinder.list(Map)` 内部是 `JsonUtils.mapToObject(map, MomentQuery)`（Jackson 转 POJO），所以 map 里必须放**已经是对应类型**的值，不要塞字符串指望它转。
@@ -253,37 +251,55 @@ view=${hasLocationFilter
 
 URL 是 `/moments?region=杭州市`、`/moments?place=西湖区某公司`，或两者同时给。走的是插件新增的**字段索引**，不碰标签：
 
-| 点哪里 | 请求 | 用在哪 |
-| --- | --- | --- |
-| `杭州市` | `?region=杭州市` | 一个地区的全部瞬间 |
+| 点哪里         | 请求                  | 用在哪                                           |
+| -------------- | --------------------- | ------------------------------------------------ |
+| `杭州市`       | `?region=杭州市`      | 一个地区的全部瞬间                               |
 | `西湖区某公司` | `?place=西湖区某公司` | **跨地区**找同名地点（比如「各地区的万达广场」） |
-| `◎` 定位图标 | `?region=…&place=…` | 精确到「这个地区的这个地点」 |
+| `◎` 定位图标   | `?region=…&place=…`   | 精确到「这个地区的这个地点」                     |
 
 地点文字刻意只筛地点，不把 region 一起带上：大多数时候要的是模糊匹配，精确反而会漏。图标才是精确入口，所以它必须看得出可点（hover 变赭石，`title` 说明范围），并用 `margin: -4px; padding: 4px` 把 12px 的图标撑成 20×20 的命中区，不影响这一行的排布。
 
 ```html
-<th:block th:with="view=${hasLocationFilter
+<th:block
+  th:with="view=${hasLocationFilter
   ? momentFinder.list({ page: moments.page, size: 10, region: regionParam, place: placeParam })
-  : moments}">
+  : moments}"
+></th:block>
 ```
 
 - `momentFinder.list(Map)` 在模板里返回的是**已经解析好的 `ListResult`**，不是 `Mono`——Halo 的 Finder 代理会解包，所以能直接 `view.items` / `view.page`。
 - map 字面量按 Halo 文档的写法 `{ page: 1 }`（键不带引号），**不要**写成 SpEL 的 `{'page': 1}`。
-- 筛选结果没有 `prevUrl` / `nextUrl`，分页链接要自己拼 `@{/moments(page=..., tag=..., region=..., place=...)}`。
-- 两个参数都为空时不调用 finder，直接用 Halo 注入的 `moments`，省一次查询。
+- 筛选结果没有 `prevUrl` / `nextUrl`，分页链接要自己拼，且必须是路径式 `/moments/page/N`（见下一节）。
+- `?tag=` 与位置筛选同时给时，map 里要补 `tagName: tagParam`：走 finder 后 `view` 整个换成了 finder 的结果，插件原本在 `moments` 上做的标签筛选就不在了，翻到下一页标签条件会丢。
+- 两个位置参数都为空时不调用 finder，直接用 Halo 注入的 `moments`，省一次查询。
+
+#### 翻页 URL 是路径式，不是 `?page=`
+
+`plugin-moments` 的 `MomentRouter` 只注册了两个列表路由：`GET("/moments")` 和 `GET("/moments/page/{page:\d+}")`；`pageNumInPathVariable()` 只从**路径变量**取页码，`request.queryParam("page")` 根本没读。所以 `/moments?page=2` 会被当成第 1 页返回——表现是「下一页」点了没反应、页码一直停在 `1 / N`、`hasNext()` 恒为真。
+
+主题里其他列表页（`/`、`/archives`、`/tags/{slug}` …）用的是 Halo 注入的 `posts.prevUrl` / `posts.nextUrl`，瞬间页同理：
+
+| 场景                     | `view` 是什么                            | 分页链接                                                                                           |
+| ------------------------ | ---------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| 无位置筛选（含 `?tag=`） | `moments`（`UrlContextListResult`）      | `@{${moments.prevUrl}}` / `@{${moments.nextUrl}}`，插件已拼好 `/moments/page/N` 并自动带上 `?tag=` |
+| `?region=` / `?place=`   | `momentFinder.list(Map)` 的 `ListResult` | 自己拼 `@{/moments/page/{p}(p=${view.page ± 1}, tag=..., region=..., place=...)}`                  |
+
+筛选结果没有 `prevUrl` / `nextUrl`，且筛选后的 `totalPages` 与全量不同，不能拿 `moments.nextUrl` 顶替——必须按 `view.page` 自己算，并把筛选参数一起带到下一页。
+
+`{p}` 是 Thymeleaf 的路径变量占位：同名参数会填进路径、不会再出现在 query 里（`@{/order/{id}/details(id=3,action='show_all')}` → `/order/3/details?action=show_all`）。值为 `null` 的参数 Thymeleaf 会输出成无值参数（如 `?tag`），Halo 当空串处理，模板里的 `#lists.isEmpty` / `== ''` 都会挡掉，不影响筛选。
 
 #### 图片布局（1–9 张）
 
 按朋友圈的方式排：**网格总宽固定，只改列数**，所以左边缘永远对齐，条目之间不会跳来跳去。
 
-| 张数 | 排法 | 单元格（桌面 / 移动） |
-| --- | --- | --- |
-| 1 | 不裁切，按原比例，限高 420px | 560×420 上限 / 容器宽 |
-| 2 | 2 列 | 214 / 158 |
-| 3 | 3 列 | 141 / 103 |
-| 4 | 2×2 | 214 / 158 |
-| 5 | 3 + 2 | 141 / 103 |
-| 6–9 | 3 列铺满 | 141 / 103 |
+| 张数 | 排法                         | 单元格（桌面 / 移动） |
+| ---- | ---------------------------- | --------------------- |
+| 1    | 不裁切，按原比例，限高 420px | 560×420 上限 / 容器宽 |
+| 2    | 2 列                         | 214 / 158             |
+| 3    | 3 列                         | 141 / 103             |
+| 4    | 2×2                          | 214 / 158             |
+| 5    | 3 + 2                        | 141 / 103             |
+| 6–9  | 3 列铺满                     | 141 / 103             |
 
 单图走 `width: auto` 而不是 `width: 100%`：后者会把图片拉伸到容器宽，比例一坏就在两侧留下空条。桌面下单图比多图网格宽（560 vs 432），是故意的——只有一张时应该给足信息量。
 
@@ -310,15 +326,19 @@ URL 是 `/moments?region=杭州市`、`/moments?place=西湖区某公司`，或�
 ```js
 document.querySelectorAll("[data-compose-open]").forEach((link) =>
   link.addEventListener("click", (e) => {
-    e.preventDefault();                                  // href 只是 no-JS 兜底
+    e.preventDefault(); // href 只是 no-JS 兜底
     document.documentElement.classList.add("is-compose-open");
   }),
 );
 ```
 
 ```css
-.compose-page { display: none; }
-html.is-compose-open .compose-page { display: block; }
+.compose-page {
+  display: none;
+}
+html.is-compose-open .compose-page {
+  display: block;
+}
 ```
 
 「取消」和 `Esc` 走同一个 class 的反向操作，都不刷新页面，草稿和滚动位置都还在。`href` 指向 `/moments` 只为「没登录 / JS 没跑起来」时兜底。
@@ -329,14 +349,14 @@ html.is-compose-open .compose-page { display: block; }
 
 布局照朋友圈，六行：
 
-| 行 | 内容 |
-| --- | --- |
-| 1 | 取消 / 发表（吸顶） |
-| 2 | 正文（`contenteditable`） |
-| 3 | 九宫格相册，可拖动排序，最多 9 张；「+」里有本地 / 附件库 / 外链三个来源 |
-| 4 | 所在位置：地区 / 地点两个输入框，各自带补全 |
-| 5 | 隐私：位置是否公开、这条瞬间是否公开，**都默认私密** |
-| 6 | 发布时间，最晚到此刻 |
+| 行  | 内容                                                                     |
+| --- | ------------------------------------------------------------------------ |
+| 1   | 取消 / 发表（吸顶）                                                      |
+| 2   | 正文（`contenteditable`）                                                |
+| 3   | 九宫格相册，可拖动排序，最多 9 张；「+」里有本地 / 附件库 / 外链三个来源 |
+| 4   | 所在位置：地区 / 地点两个输入框，各自带补全                              |
+| 5   | 隐私：位置是否公开、这条瞬间是否公开，**都默认私密**                     |
+| 6   | 发布时间，最晚到此刻                                                     |
 
 **正文为什么是 `contenteditable` 而不是 `textarea`**：确定标签时要把 `#标签` 就地换成 `<a>`，`textarea` 只能存纯文本做不到。代价是 DOM 结构要自己约束——只允许「文本 / `<a data-tag>` / `<br>`」三种节点，回车和粘贴都由脚本接管，序列化时按这个约定走，不需要解析任意 HTML。
 
@@ -356,11 +376,11 @@ html.is-compose-open .compose-page { display: block; }
 
 九宫格的「+」不直接开文件选择器，而是弹一个三选一：**上传 / 附件库 / 外链**。
 
-| 来源 | 交互 | 落进 `media` 的形态 |
-| --- | --- | --- |
-| 上传 | 直接调起系统文件选择器，多选 | `{ url: blob:, file, originType }`，提交时才上传 |
+| 来源   | 交互                                     | 落进 `media` 的形态                                |
+| ------ | ---------------------------------------- | -------------------------------------------------- |
+| 上传   | 直接调起系统文件选择器，多选             | `{ url: blob:, file, originType }`，提交时才上传   |
 | 附件库 | 模态弹层，多选 + 翻页 + 「确定」批量加入 | `{ url: status.permalink, originType: "image/*" }` |
-| 外链 | 就地展开一行输入框 + 「加入」 | `{ url, originType: "image/*" }` |
+| 外链   | 就地展开一行输入框 + 「加入」            | `{ url, originType: "image/*" }`                   |
 
 **为什么三个来源要收在「+」里**：图片是九宫格的属性，不是这条瞬间的元信息。放到位置/隐私/时间下面的话，移动端勾选时九宫格已经在视口外，看不见「刚才那张进没进去」，得额外做已选计数和自动回滚，全是补丁。
 
@@ -379,15 +399,15 @@ html.is-compose-open .compose-page { display: block; }
 
 **接口用的是「个人中心」的 UC 系列，不是控制台接口**：
 
-| 用途 | 端点 |
-| --- | --- |
-| 发布瞬间 | `POST /apis/uc.api.moment.halo.run/v1alpha1/moments` |
-| 读取单条（编辑用） | `GET /apis/uc.api.moment.halo.run/v1alpha1/moments/{name}` |
-| 保存修改 | `PUT /apis/uc.api.moment.halo.run/v1alpha1/moments/{name}` |
-| 标签补全 | `GET /apis/uc.api.moment.halo.run/v1alpha1/tags?name=` |
-| 上传图片 | `POST /apis/uc.api.storage.halo.run/v1alpha1/attachments/-/upload`（multipart，字段名 `file`） |
-| 查图片地址 | `GET /apis/uc.api.storage.halo.run/v1alpha1/attachments`（`fieldSelector=metadata.name=...`） |
-| 附件库列表 | `GET /apis/uc.api.storage.halo.run/v1alpha1/attachments?page=&size=12`（**只翻页**，筛图与排序在客户端做） |
+| 用途               | 端点                                                                                                       |
+| ------------------ | ---------------------------------------------------------------------------------------------------------- |
+| 发布瞬间           | `POST /apis/uc.api.moment.halo.run/v1alpha1/moments`                                                       |
+| 读取单条（编辑用） | `GET /apis/uc.api.moment.halo.run/v1alpha1/moments/{name}`                                                 |
+| 保存修改           | `PUT /apis/uc.api.moment.halo.run/v1alpha1/moments/{name}`                                                 |
+| 标签补全           | `GET /apis/uc.api.moment.halo.run/v1alpha1/tags?name=`                                                     |
+| 上传图片           | `POST /apis/uc.api.storage.halo.run/v1alpha1/attachments/-/upload`（multipart，字段名 `file`）             |
+| 查图片地址         | `GET /apis/uc.api.storage.halo.run/v1alpha1/attachments`（`fieldSelector=metadata.name=...`）              |
+| 附件库列表         | `GET /apis/uc.api.storage.halo.run/v1alpha1/attachments?page=&size=12`（**只翻页**，筛图与排序在客户端做） |
 
 - **为什么不用控制台接口**：控制台要 `plugin:moments:manage` 权限，主题端拿不到；UC 接口只要求「已登录」，`owner` / `approved` 由服务端写入。
 - **不需要 CSRF 令牌**：Halo 的 `CsrfConfigurer` 把 `/api/**`、`/apis/**` 排除在 CSRF 保护之外，只有页面表单提交才校验。
@@ -418,13 +438,13 @@ html.is-compose-open .compose-page { display: block; }
 
 插件注册 `/links` 路由并渲染主题里的 `templates/links.html`。可用变量：
 
-| 变量 | 类型 | 说明 |
-| --- | --- | --- |
-| `groups` | `List<LinkGroupVo>` | 所有分组及其链接；有未分组链接时追加一个 `ungrouped` 虚拟分组 |
-| `simpleGroups` | `List<LinkGroupVo>` | 所有分组，**不含** `links[]`，只用来做筛选条 |
-| `links` | `List<LinkVo>` | 当前页链接；带 `?group=` 时只含该分组 |
-| `group` | `String \| null` | 当前 URL 上的 `group` 查询参数 |
-| `linksTitle` | `String` | 插件设置里的页面标题 |
+| 变量           | 类型                | 说明                                                          |
+| -------------- | ------------------- | ------------------------------------------------------------- |
+| `groups`       | `List<LinkGroupVo>` | 所有分组及其链接；有未分组链接时追加一个 `ungrouped` 虚拟分组 |
+| `simpleGroups` | `List<LinkGroupVo>` | 所有分组，**不含** `links[]`，只用来做筛选条                  |
+| `links`        | `List<LinkVo>`      | 当前页链接；带 `?group=` 时只含该分组                         |
+| `group`        | `String \| null`    | 当前 URL 上的 `group` 查询参数                                |
+| `linksTitle`   | `String`            | 插件设置里的页面标题                                          |
 
 字段路径：`link.spec.url` / `spec.displayName` / `spec.logo` / `spec.description`。
 
@@ -454,16 +474,16 @@ html.is-compose-open .compose-page { display: block; }
 
 评论由 [plugin-comment-widget](https://github.com/halo-dev/plugin-comment-widget) 注入，样式不能直接改，只能通过它暴露的 `--halo-cw-*` 变量调。这些变量定义在 `main.css` 的 `:root` 里，**全部映射到主题已有的令牌**，不另外发明颜色：
 
-| 变量 | 取自 | 说明 |
-| --- | --- | --- |
-| `--halo-cw-primary-1-color` | `--color-accent` | 赭石，按钮底色与输入框聚焦边框 |
-| `--halo-cw-primary-2-color` | accent 16% + 纸底 | 较浅 |
-| `--halo-cw-primary-3-color` | accent 7% + 纸底 | 最浅，用于 hover 边框 |
-| `--halo-cw-primary-contrast-color` | `--color-cream` | 赭石上的文字用米白，不用纯白 |
-| `--halo-cw-text-1/2/3-color` | prose / body / muted | 与主题文字三档一致 |
-| `--halo-cw-muted-1/2/3-color` | `--color-line` 向纸底稀释 | 边框、分割线、背景 |
-| `--halo-cw-base-rounded` | 固定 6px | 比卡片（8px）略紧，不抢视线 |
-| `--halo-cw-base-font-family` | `--font-ui` | 见下 |
+| 变量                               | 取自                      | 说明                           |
+| ---------------------------------- | ------------------------- | ------------------------------ |
+| `--halo-cw-primary-1-color`        | `--color-accent`          | 赭石，按钮底色与输入框聚焦边框 |
+| `--halo-cw-primary-2-color`        | accent 16% + 纸底         | 较浅                           |
+| `--halo-cw-primary-3-color`        | accent 7% + 纸底          | 最浅，用于 hover 边框          |
+| `--halo-cw-primary-contrast-color` | `--color-cream`           | 赭石上的文字用米白，不用纯白   |
+| `--halo-cw-text-1/2/3-color`       | prose / body / muted      | 与主题文字三档一致             |
+| `--halo-cw-muted-1/2/3-color`      | `--color-line` 向纸底稀释 | 边框、分割线、背景             |
+| `--halo-cw-base-rounded`           | 固定 6px                  | 比卡片（8px）略紧，不抢视线    |
+| `--halo-cw-base-font-family`       | `--font-ui`               | 见下                           |
 
 两个刻意的选择：
 
@@ -474,12 +494,12 @@ html.is-compose-open .compose-page { display: block; }
 
 这两个经常被搞混，先分清：
 
-| | 独立页面 | 作者页 |
-| --- | --- | --- |
-| 路由 | `/{slug}` | `/authors/{name}` |
-| 模板 | `page.html` | `author.html` |
-| 内容来源 | 控制台「页面」里**你自己建的** | Halo 用户系统，自动生成 |
-| 变量 | `singlePage`（`SinglePageVo`） | `author`（`UserVo`）+ `posts` |
+|          | 独立页面                       | 作者页                        |
+| -------- | ------------------------------ | ----------------------------- |
+| 路由     | `/{slug}`                      | `/authors/{name}`             |
+| 模板     | `page.html`                    | `author.html`                 |
+| 内容来源 | 控制台「页面」里**你自己建的** | Halo 用户系统，自动生成       |
+| 变量     | `singlePage`（`SinglePageVo`） | `author`（`UserVo`）+ `posts` |
 
 ### 独立页面（关于、订阅……）
 
@@ -502,7 +522,6 @@ html.is-compose-open .compose-page { display: block; }
 这个路由 404 几乎都是同一个原因：**`{name}` 要用「用户名」，不是「显示名称」**。Halo 的用户名是 `metadata.name`（通常是 `admin` 这类 ASCII 标识），显示名称可以是「纸间」。`/authors/纸间` 一定 404，`/authors/admin` 才有。
 
 这两条路由都是「有内容才有页面」：模板存在只是前提，对应的用户/页面不存在时 Halo 照旧返回 404，并且用 `error/404.html` 渲染——它本身也包着 layout，所以看起来像「只有外壳」。
-
 
 ## 开发
 
@@ -527,14 +546,14 @@ pnpm build        # tsc + 构建 + 打包成可上传的 zip
 
 ## 主题设置
 
-| 分组 | 字段 | 说明 |
-| --- | --- | --- |
-| 基础 | `read_more` | 文章卡片右侧文案，留空不显示 |
-| 基础 | `show_tags` | 是否显示文章底部标签，默认开 |
-| 基础 | `show_post_nav` | 是否显示上一篇 / 下一篇，默认开 |
-| 基础 | `copyright` | 版权信息，**注入 HTML** |
-| 基础 | `filing` | 备案信息，**注入 HTML** |
-| 社交链接 | `items[]` | `label` / `url` / `icon`（github、rss、mail、link） |
+| 分组     | 字段            | 说明                                                |
+| -------- | --------------- | --------------------------------------------------- |
+| 基础     | `read_more`     | 文章卡片右侧文案，留空不显示                        |
+| 基础     | `show_tags`     | 是否显示文章底部标签，默认开                        |
+| 基础     | `show_post_nav` | 是否显示上一篇 / 下一篇，默认开                     |
+| 基础     | `copyright`     | 版权信息，**注入 HTML**                             |
+| 基础     | `filing`        | 备案信息，**注入 HTML**                             |
+| 社交链接 | `items[]`       | `label` / `url` / `icon`（github、rss、mail、link） |
 
 友链不在这里配置，见上面的「友链（依赖链接插件）」。
 
@@ -548,9 +567,9 @@ pnpm build        # tsc + 构建 + 打包成可上传的 zip
 
 **占位符**（仅 `copyright` 支持）：
 
-| 占位符 | 替换为 |
-| --- | --- |
-| `{year}` | 当前年份 |
+| 占位符   | 替换为           |
+| -------- | ---------------- |
+| `{year}` | 当前年份         |
 | `{site}` | 站点名（纯文本） |
 
 `{year}` 是必要的：版权年份写死后逐年失准，而 Thymeleaf 在客户端没法补。
@@ -565,11 +584,15 @@ pnpm build        # tsc + 构建 + 打包成可上传的 zip
 © {year} {site}
 
 <!-- 备案：竖线分隔 + 盾牌图标 -->
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6l-8-3Z"/></svg>
-公安备案 | <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">渝ICP备00000000号</a>
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+  <path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6l-8-3Z" />
+</svg>
+公安备案 |
+<a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">渝ICP备00000000号</a>
 
 <!-- 备案：短横线分隔 + 图片图标 -->
-<img src="图标地址" alt="" /> 公安备案 - <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">渝ICP备00000000号</a>
+<img src="图标地址" alt="" /> 公安备案 -
+<a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">渝ICP备00000000号</a>
 ```
 
 两个细节：
@@ -626,12 +649,12 @@ Chrome 会把顶层元素按视口原点摆放，截出来弹窗歪在左上角�
 
 改了四个文件：
 
-| 文件 | 改动 |
-| --- | --- |
-| `Moment.java` | `MomentSpec` 加 `location`，新增内部类 `MomentLocation { region, place, visible }` |
-| `MomentsPlugin.java` | 给 `spec.location.region` / `spec.location.place` 建索引 |
-| `MomentPublicQuery.java` | 公开 API 支持 `?region=` / `?place=` |
-| `finders/impl/MomentFinderImpl.java` | `MomentQuery`（Finder 的 Map 版本）支持 `region` / `place` |
+| 文件                                 | 改动                                                                               |
+| ------------------------------------ | ---------------------------------------------------------------------------------- |
+| `Moment.java`                        | `MomentSpec` 加 `location`，新增内部类 `MomentLocation { region, place, visible }` |
+| `MomentsPlugin.java`                 | 给 `spec.location.region` / `spec.location.place` 建索引                           |
+| `MomentPublicQuery.java`             | 公开 API 支持 `?region=` / `?place=`                                               |
+| `finders/impl/MomentFinderImpl.java` | `MomentQuery`（Finder 的 Map 版本）支持 `region` / `place`                         |
 
 **为什么 Finder 那层不能省**：`momentFinder.list(Map)` 只把 Map 映射到 `MomentFinderImpl.MomentQuery`，光在 `MomentPublicQuery` 里加字段，主题模板仍然查不到——模板走的是 Finder，不是 HTTP API。
 
@@ -640,9 +663,9 @@ Chrome 会把顶层元素按视口原点摆放，截出来弹窗歪在左上角�
 ```yaml
 spec:
   location:
-    region: 杭州市          # 地区，如「杭州市」
-    place: 西湖区某公司      # 地点，可空
-    visible: false          # 是否对外展示，默认私密
+    region: 杭州市 # 地区，如「杭州市」
+    place: 西湖区某公司 # 地点，可空
+    visible: false # 是否对外展示，默认私密
 ```
 
 - `visible` 为 `false` 时主题不渲染位置、也不参与筛选入口，但**筛选本身不拦**——数据仍在索引里，只是没有可点的入口。真要严格隔离，需要在查询层再过滤一次。

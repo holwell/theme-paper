@@ -68,21 +68,48 @@
                裁图片圆角，菜单会被一起裁掉。挂在网格容器上，跟着覆盖层一起滚。 -->
           <div class="compose-source" data-compose-source role="menu" hidden>
             <button type="button" role="menuitem" data-compose-source-local>
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
                 <path d="M12 15V4M8 8l4-4 4 4" />
                 <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
               </svg>
               上传
             </button>
             <button type="button" role="menuitem" data-compose-source-library>
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
                 <rect x="3" y="8" width="13" height="13" rx="2" />
                 <path d="M7 4h11a2 2 0 0 1 2 2v11" />
               </svg>
               附件库
             </button>
             <button type="button" role="menuitem" data-compose-source-link>
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
                 <path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1" />
                 <path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1" />
               </svg>
@@ -110,7 +137,12 @@
 
         <!-- 第四行：所在位置 -->
         <div class="compose-field compose-field--block">
-          <button type="button" class="compose-row" data-compose-location-toggle aria-expanded="false">
+          <button
+            type="button"
+            class="compose-row"
+            data-compose-location-toggle
+            aria-expanded="false"
+          >
             <svg
               class="compose-row-icon"
               xmlns="http://www.w3.org/2000/svg"
@@ -185,8 +217,15 @@
               <path d="M8 10V7a4 4 0 0 1 8 0v3" />
             </svg>
             <span class="compose-row-label">位置可见</span>
-            <div class="compose-seg" role="group" aria-label="位置是否公开" data-compose-location-visible>
-              <button type="button" class="is-active" data-value="false" aria-pressed="true">私密</button>
+            <div
+              class="compose-seg"
+              role="group"
+              aria-label="位置是否公开"
+              data-compose-location-visible
+            >
+              <button type="button" class="is-active" data-value="false" aria-pressed="true">
+                私密
+              </button>
               <button type="button" data-value="true" aria-pressed="false">公开</button>
             </div>
           </div>
@@ -207,7 +246,9 @@
             </svg>
             <span class="compose-row-label">这条瞬间</span>
             <div class="compose-seg" role="group" aria-label="瞬间可见性" data-compose-visible>
-              <button type="button" class="is-active" data-value="PRIVATE" aria-pressed="true">私密</button>
+              <button type="button" class="is-active" data-value="PRIVATE" aria-pressed="true">
+                私密
+              </button>
               <button type="button" data-value="PUBLIC" aria-pressed="false">公开</button>
             </div>
           </div>
@@ -251,7 +292,12 @@
     -->
     <div class="compose-library" data-compose-library hidden>
       <div class="compose-library-mask" data-compose-library-mask></div>
-      <div class="compose-library-card" role="dialog" aria-modal="true" aria-label="从附件库选择图片">
+      <div
+        class="compose-library-card"
+        role="dialog"
+        aria-modal="true"
+        aria-label="从附件库选择图片"
+      >
         <header class="compose-library-head">
           <span class="compose-library-title">附件库</span>
           <button
@@ -326,22 +372,40 @@
       Halo 的模板引擎会在渲染前把它解成真实对象，所以下面能直接
       view.items / view.page。
       两个参数都为 null 时不调用它，直接用 Halo 注入的 moments。
+      tagName 必须一起传：走 finder 时 view 整个换成了 finder 的结果，
+      插件在 moments 上做的 ?tag= 筛选就不在了，翻到下一页标签条件会丢。
     -->
     <th:block
       th:with="view=${hasLocationFilter
         ? momentFinder.list({
             page: moments.page,
             size: 10,
+            tagName: tagParam,
             region: regionParam,
             place: placeParam
           })
         : moments}"
     >
-      <p class="moment-filter-note" th:if="${tagParam != null or regionParam != null or placeParam != null}">
+      <p
+        class="moment-filter-note"
+        th:if="${tagParam != null or regionParam != null or placeParam != null}"
+      >
         <span>筛选</span>
-        <span class="moment-filter-tag" th:if="${tagParam != null}" th:text="|# ${tagParam}|"></span>
-        <span class="moment-filter-tag" th:if="${regionParam != null}" th:text="${regionParam}"></span>
-        <span class="moment-filter-tag" th:if="${placeParam != null}" th:text="${placeParam}"></span>
+        <span
+          class="moment-filter-tag"
+          th:if="${tagParam != null}"
+          th:text="|# ${tagParam}|"
+        ></span>
+        <span
+          class="moment-filter-tag"
+          th:if="${regionParam != null}"
+          th:text="${regionParam}"
+        ></span>
+        <span
+          class="moment-filter-tag"
+          th:if="${placeParam != null}"
+          th:text="${placeParam}"
+        ></span>
         <a th:href="@{/moments}">显示全部</a>
       </p>
 
@@ -410,7 +474,9 @@
                 <rect x="4" y="10" width="16" height="10" rx="2" />
                 <path d="M8 10V7a4 4 0 0 1 8 0v3" />
               </svg>
-              <span th:text="${moment.spec.visible.toString() == 'PRIVATE' ? '私有' : '内部'}"></span>
+              <span
+                th:text="${moment.spec.visible.toString() == 'PRIVATE' ? '私有' : '内部'}"
+              ></span>
             </span>
           </div>
 
@@ -505,7 +571,9 @@
                 stroke-linejoin="round"
                 aria-hidden="true"
               >
-                <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-3.8-.9L3 20.5l1.5-4.6a8.4 8.4 0 0 1-.9-3.9 8.4 8.4 0 0 1 8.4-8.4h.5a8.4 8.4 0 0 1 8.5 8.4Z" />
+                <path
+                  d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-3.8-.9L3 20.5l1.5-4.6a8.4 8.4 0 0 1-.9-3.9 8.4 8.4 0 0 1 8.4-8.4h.5a8.4 8.4 0 0 1 8.5 8.4Z"
+                />
               </svg>
               <!--
                 数量由脚本补，模板里拿不到：主题模型给的是原始 Moment，
@@ -557,11 +625,32 @@
         <p>点上面的「瞬间」二字，写下第一条。</p>
       </div>
 
+      <!--
+        分页 URL 必须是路径式 /moments/page/{page}，不能写 ?page=：
+        plugin-moments 的 MomentRouter 只注册了 GET("/moments") 与
+        GET("/moments/page/{page}")，pageNumInPathVariable() 只读路径变量，
+        查询参数里的 page 会被完全忽略。写成 /moments?page=2 时服务端
+        永远返回第 1 页，于是「下一页」点了没反应，页码也一直停在 1 / N。
+
+        无位置筛选时 view 就是 Halo 注入的 moments，直接用插件算好的
+        prevUrl / nextUrl（已是 /moments/page/N，且自动带 ?tag=）。
+        有位置筛选时 view 是 momentFinder.list(Map) 的结果，没有这两个属性，
+        而且筛选后的总页数与全量不同，只能按 view.page 自己拼，并把筛选条件
+        带到下一页。Thymeleaf 对值为 null 的 URL 参数会输出成无值参数（如 ?tag），
+        Halo 把它当空串，上面的 #lists.isEmpty / == '' 都会挡掉。
+      -->
       <nav class="pagination" aria-label="分页" th:if="${view.hasPrevious() or view.hasNext()}">
         <a
           class="pagination-link"
-          th:if="${view.hasPrevious()}"
-          th:href="@{/moments(page=${view.page - 1}, tag=${tagParam}, region=${regionParam}, place=${placeParam})}"
+          th:if="${not hasLocationFilter and view.hasPrevious()}"
+          th:href="@{${moments.prevUrl}}"
+          rel="prev"
+          >上一页</a
+        >
+        <a
+          class="pagination-link"
+          th:if="${hasLocationFilter and view.hasPrevious()}"
+          th:href="@{/moments/page/{p}(p=${view.page - 1}, tag=${tagParam}, region=${regionParam}, place=${placeParam})}"
           rel="prev"
           >上一页</a
         >
@@ -571,8 +660,15 @@
 
         <a
           class="pagination-link"
-          th:if="${view.hasNext()}"
-          th:href="@{/moments(page=${view.page + 1}, tag=${tagParam}, region=${regionParam}, place=${placeParam})}"
+          th:if="${not hasLocationFilter and view.hasNext()}"
+          th:href="@{${moments.nextUrl}}"
+          rel="next"
+          >下一页</a
+        >
+        <a
+          class="pagination-link"
+          th:if="${hasLocationFilter and view.hasNext()}"
+          th:href="@{/moments/page/{p}(p=${view.page + 1}, tag=${tagParam}, region=${regionParam}, place=${placeParam})}"
           rel="next"
           >下一页</a
         >
