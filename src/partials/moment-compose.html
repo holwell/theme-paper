@@ -197,7 +197,11 @@
         </div>
       </div>
 
-      <!-- 第五行：隐私。两个开关：位置是否对外展示、这条瞬间是否公开 -->
+      <!--
+        第五行：隐私。两个开关：位置是否对访客展示、这条瞬间是否公开。
+        位置的开关只管访客——自己登录着看的时候位置永远显示，方便回头核对
+        当时到底记没记对地方。
+      -->
       <div class="compose-field compose-field--block">
         <div class="compose-row compose-row--static">
           <svg
@@ -214,11 +218,11 @@
             <rect x="4" y="10" width="16" height="10" rx="2" />
             <path d="M8 10V7a4 4 0 0 1 8 0v3" />
           </svg>
-          <span class="compose-row-label">位置可见</span>
+          <span class="compose-row-label">访客位置可见</span>
           <div
             class="compose-seg"
             role="group"
-            aria-label="位置是否公开"
+            aria-label="位置是否对访客公开"
             data-compose-location-visible
           >
             <button type="button" class="is-active" data-value="false" aria-pressed="true">

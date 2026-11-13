@@ -92,7 +92,8 @@
             content=${moment.spec.content},
             loc=${moment.spec.location},
             when=${moment.spec.releaseTime != null ? moment.spec.releaseTime : moment.metadata.creationTimestamp},
-            hasLoc=${loc != null and loc.visible != false and (not #strings.isEmpty(loc.region) or not #strings.isEmpty(loc.place))},
+            loggedIn=${#authentication != null and #authentication.name != 'anonymousUser'},
+            hasLoc=${loc != null and (loggedIn or loc.visible != false) and (not #strings.isEmpty(loc.region) or not #strings.isEmpty(loc.place))},
             placeLabel=${loc == null
               ? ''
               : (#strings.isEmpty(loc.region)

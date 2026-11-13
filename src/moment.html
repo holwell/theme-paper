@@ -6,13 +6,19 @@
   <!-- 和列表页共用同一个发布/编辑覆盖层：详情页的编辑按钮就地打开它 -->
   <include src="partials/moment-compose.html"></include>
 
+  <!--
+    visible 只管访客：登录着看自己站点的时候位置永远显示，
+    方便回头核对当时到底记没记对地方。判断登录用 #authentication，
+    它和 sec:authorize 出自同一个方言，两者必然同时可用。
+  -->
   <article
     class="moment-detail"
     th:with="
       content=${moment.spec.content},
       loc=${moment.spec.location},
       when=${moment.spec.releaseTime != null ? moment.spec.releaseTime : moment.metadata.creationTimestamp},
-      hasLoc=${loc != null and loc.visible != false and (not #strings.isEmpty(loc.region) or not #strings.isEmpty(loc.place))},
+      loggedIn=${#authentication != null and #authentication.name != 'anonymousUser'},
+      hasLoc=${loc != null and (loggedIn or loc.visible != false) and (not #strings.isEmpty(loc.region) or not #strings.isEmpty(loc.place))},
       placeLabel=${loc == null
         ? ''
         : (#strings.isEmpty(loc.region)

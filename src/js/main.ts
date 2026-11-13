@@ -796,9 +796,13 @@ if (composePage) {
         ]);
         if (!tags.includes(hit.name)) tags.push(hit.name);
       } else {
-        const parts: Node[] = [makeLinkAnchor(hit.text, hit.href)];
-        if (hit.pad) parts.push(document.createTextNode(hit.pad));
-        replaceRangeWith(node, hit.start, hit.end, parts);
+        // 链接后面也垫一个零宽字符（原本有空格就用那个空格）：
+        // 光标因此永远停在「元素的下一个文本节点里」，而不是元素边上。
+        // 这一点很关键——否则刚提交完就会被下面的「贴边展开」立刻弹回源码。
+        replaceRangeWith(node, hit.start, hit.end, [
+          makeLinkAnchor(hit.text, hit.href),
+          document.createTextNode(hit.pad || CARET_PAD),
+        ]);
       }
       hideTagSuggest();
       scheduleSave();
@@ -808,8 +812,9 @@ if (composePage) {
     /**
      * 把一个文本节点里所有完整语法都换成元素。
      * 失焦、点击别处、提交前各跑一次——用于收掉「点了还原但没再敲空格」的源码。
+     * created 用来回收这一趟造出来的节点，光标贴边判断需要知道「刚变出来的是谁」。
      */
-    const parseSyntaxInNode = (node: Text) => {
+    const parseSyntaxInNode = (node: Text, created?: Node[]) => {
       const text = node.data;
       if (!text) return false;
 
@@ -859,6 +864,7 @@ if (composePage) {
           const fragment = document.createDocumentFragment();
           hit.nodes.forEach((item) => fragment.append(item));
           range.insertNode(fragment);
+          created?.push(...hit.nodes);
         });
       return true;
     };
@@ -1079,14 +1085,63 @@ if (composePage) {
 
     /** 把还露着源码的那段收回去（点击别处、失焦、去点另一个的时候） */
     const flushRevealed = () => {
-      if (!revealed) return;
+      if (!revealed) return [];
       const node = revealed;
       revealed = null;
       // 可能已经被 commitAllSyntax 换掉了，脱落的节点不用再管
-      if (node.isConnected && parseSyntaxInNode(node)) scheduleSave();
+      const created: Node[] = [];
+      if (node.isConnected && parseSyntaxInNode(node, created)) scheduleSave();
+      return created;
     };
 
-    const revealSource = (anchor: HTMLAnchorElement) => {
+    /**
+     * 光标紧贴着的那个元素，以及光标贴在它的哪一侧。
+     * 「贴着」的判定很窄：中间不能夹任何文本节点，所以提交语法时垫的那个
+     * 零宽字符天然把光标挡在外面——刚打完 #标签 不会被立刻弹回源码，
+     * 只有光标真的移动过去（左方向键一次）才算贴边。
+     */
+    const anchorBesideCaret = () => {
+      if (document.activeElement !== editor) return null;
+      const selection = window.getSelection();
+      if (!selection || selection.rangeCount === 0 || !selection.isCollapsed) return null;
+      const range = selection.getRangeAt(0);
+      if (!editor.contains(range.startContainer)) return null;
+
+      const pick = (node: Node | null | undefined) =>
+        node instanceof HTMLAnchorElement && (node.dataset.tag || node.dataset.link) ? node : null;
+
+      const container = range.startContainer;
+      const offset = range.startOffset;
+
+      if (container.nodeType === Node.TEXT_NODE) {
+        const text = container as Text;
+        // 光标压在文字最前面 → 前面就是元素，光标贴在它后面
+        if (offset === 0) {
+          const prev = pick(text.previousSibling);
+          if (prev) return { anchor: prev, side: "after" as const };
+        }
+        // 光标压在文字最后面 → 后面就是元素，光标贴在它前面
+        if (offset === text.data.length) {
+          const next = pick(text.nextSibling);
+          if (next) return { anchor: next, side: "before" as const };
+        }
+        return null;
+      }
+
+      if (container.nodeType === Node.ELEMENT_NODE) {
+        const prev = pick(container.childNodes[offset - 1]);
+        if (prev) return { anchor: prev, side: "after" as const };
+        const next = pick(container.childNodes[offset]);
+        if (next) return { anchor: next, side: "before" as const };
+      }
+      return null;
+    };
+
+    /**
+     * side 决定光标落在源码的哪一头：从后面贴上来就落末尾（和点击一致），
+     * 从前面贴上来就落开头，不然光标会凭空往后跳一段。
+     */
+    const revealSource = (anchor: HTMLAnchorElement, side: "before" | "after" = "after") => {
       // 上一条还露着源码就先收回去，否则它会一直停在那里
       flushRevealed();
       const tag = anchor.dataset.tag;
@@ -1095,7 +1150,7 @@ if (composePage) {
         : `[${anchor.textContent ?? ""}](${anchor.getAttribute("href") ?? ""})`;
       const text = document.createTextNode(source);
       anchor.replaceWith(text);
-      // 标签后面原来垫着一个零宽字符，还原成源码时把它收掉，
+      // 元素后面原来垫着一个零宽字符，还原成源码时把它收掉，
       // 否则每次「点开再点走」都会多留一个，越攒越多
       const pad = text.nextSibling;
       if (pad?.nodeType === Node.TEXT_NODE && (pad.textContent ?? "").startsWith(CARET_PAD)) {
@@ -1106,7 +1161,7 @@ if (composePage) {
 
       editor.focus();
       const caret = document.createRange();
-      caret.setStart(text, source.length);
+      caret.setStart(text, side === "before" ? 0 : source.length);
       caret.collapse(true);
       const selection = window.getSelection();
       selection?.removeAllRanges();
@@ -1127,12 +1182,29 @@ if (composePage) {
       revealSource(anchor);
     });
 
+    /**
+     * 光标一贴到元素边上就展开源码，一离开就变回元素——Typora 那套。
+     * 这条监听同时负责「收回」和「展开」，顺序不能反：先收，再判贴边。
+     */
     document.addEventListener("selectionchange", () => {
-      if (!revealed) return;
-      const selection = window.getSelection();
-      if (!selection || selection.rangeCount === 0) return;
-      if (selection.getRangeAt(0).startContainer === revealed) return;
-      flushRevealed();
+      // 输入法组合态里光标是被输入法借走的，这时候换 DOM 会把候选词打散
+      if (composing) return;
+
+      let justFlushed: Node[] = [];
+      if (revealed) {
+        const selection = window.getSelection();
+        const at = selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
+        // 光标还在源码里就保持展开，挪走了才收回去
+        if (at && (at.startContainer === revealed || revealed.contains(at.startContainer))) return;
+        justFlushed = flushRevealed();
+      }
+
+      const beside = anchorBesideCaret();
+      if (!beside) return;
+      // 收回去的那一刻，光标常常正好又贴在刚变出来的元素上。这一轮放过它，
+      // 否则光标永远迈不过去——左方向键会一直把标签弹回来。
+      if (justFlushed.includes(beside.anchor)) return;
+      revealSource(beside.anchor, beside.side);
     });
 
     editor.addEventListener("blur", () => {
@@ -2016,7 +2088,9 @@ if (composePage) {
         tags = Array.isArray(spec?.tags) ? spec.tags : [];
         regionInput.value = spec?.location?.region ?? "";
         placeInput.value = spec?.location?.place ?? "";
-        locationVisible = Boolean(spec?.location?.visible);
+        // 缺省按「公开」算：模板里判断的是 loc.visible != false，
+        // 这里用同一个口径，否则编辑一条老瞬间会顺手把它的位置对访客藏起来
+        locationVisible = spec?.location?.visible !== false;
         visible = spec?.visible ?? "PRIVATE";
 
         const when = spec?.releaseTime
