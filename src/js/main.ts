@@ -1060,6 +1060,10 @@ if (composePage) {
         caret.collapse(true);
         selection.removeAllRanges();
         selection.addRange(caret);
+        // 跳过模板里自带的右括号不会触发 input（已经 preventDefault 了），
+        // 链接的提交判断就断在这里——不补这一下，[文字](地址) 会一直停在源码态，
+        // 只有再打个空格才变回元素。括号跳过之后地址已经完整，直接收口。
+        if (event.key === ")") tryCommitSyntax();
       }
     });
 
@@ -1083,6 +1087,33 @@ if (composePage) {
     /** 正在被「还原成源码」的那段文字。光标离开它就变回元素 */
     let revealed: Text | null = null;
 
+    /**
+     * 清掉节点两侧的空文本节点。
+     * 每次「展开再收回」都会留下一两个空壳（DOM 手术的副产品），它们在正文里
+     * 没有任何作用，只会让「贴着」的判定多走几步、越攒越多。光标所在的那个
+     * 节点留着——删掉会把光标顶到父元素上去。
+     */
+    const pruneEmptyAround = (node: Node) => {
+      const selection = window.getSelection();
+      const caretNode =
+        selection && selection.rangeCount > 0 ? selection.getRangeAt(0).startContainer : null;
+      const drop = (start: Node | null, step: (node: Node) => Node | null) => {
+        let current = start;
+        while (
+          current &&
+          current.nodeType === Node.TEXT_NODE &&
+          !(current as Text).data &&
+          current !== caretNode
+        ) {
+          const next = step(current);
+          current.parentNode?.removeChild(current);
+          current = next;
+        }
+      };
+      drop(node.previousSibling, (sibling) => sibling.previousSibling);
+      drop(node.nextSibling, (sibling) => sibling.nextSibling);
+    };
+
     /** 把还露着源码的那段收回去（点击别处、失焦、去点另一个的时候） */
     const flushRevealed = () => {
       if (!revealed) return [];
@@ -1090,7 +1121,12 @@ if (composePage) {
       revealed = null;
       // 可能已经被 commitAllSyntax 换掉了，脱落的节点不用再管
       const created: Node[] = [];
-      if (node.isConnected && parseSyntaxInNode(node, created)) scheduleSave();
+      if (node.isConnected && parseSyntaxInNode(node, created)) {
+        scheduleSave();
+        // 每个新造出来的节点都要扫一遍：标签是「元素 + 零宽字符」两个节点，
+        // 只扫元素的话，垫在零宽字符后面的空壳就清不掉，每往返一次攒一个
+        created.forEach(pruneEmptyAround);
+      }
       return created;
     };
 
@@ -1099,6 +1135,11 @@ if (composePage) {
      * 「贴着」的判定很窄：中间不能夹任何文本节点，所以提交语法时垫的那个
      * 零宽字符天然把光标挡在外面——刚打完 #标签 不会被立刻弹回源码，
      * 只有光标真的移动过去（左方向键一次）才算贴边。
+     *
+     * 唯一的例外是空文本节点：还原再收回一次之后，元素两侧会留下
+     * 「删掉零宽字符剩下的空壳」，浏览器把光标放到元素后面时，落点是
+     * 空壳再往后的那个文本节点。不跳过它们，「贴着」就只在第一次成立，
+     * 第二次光标再过来时永远判不出来。
      */
     const anchorBesideCaret = () => {
       if (document.activeElement !== editor) return null;
@@ -1110,6 +1151,15 @@ if (composePage) {
       const pick = (node: Node | null | undefined) =>
         node instanceof HTMLAnchorElement && (node.dataset.tag || node.dataset.link) ? node : null;
 
+      /** 越过空的文本节点往一个方向找，返回第一个「不是空壳」的兄弟 */
+      const skipEmpty = (node: Node | null | undefined, direction: "back" | "forward") => {
+        let current = node ?? null;
+        while (current && current.nodeType === Node.TEXT_NODE && !(current as Text).data) {
+          current = direction === "back" ? current.previousSibling : current.nextSibling;
+        }
+        return current;
+      };
+
       const container = range.startContainer;
       const offset = range.startOffset;
 
@@ -1117,21 +1167,21 @@ if (composePage) {
         const text = container as Text;
         // 光标压在文字最前面 → 前面就是元素，光标贴在它后面
         if (offset === 0) {
-          const prev = pick(text.previousSibling);
+          const prev = pick(skipEmpty(text.previousSibling, "back"));
           if (prev) return { anchor: prev, side: "after" as const };
         }
         // 光标压在文字最后面 → 后面就是元素，光标贴在它前面
         if (offset === text.data.length) {
-          const next = pick(text.nextSibling);
+          const next = pick(skipEmpty(text.nextSibling, "forward"));
           if (next) return { anchor: next, side: "before" as const };
         }
         return null;
       }
 
       if (container.nodeType === Node.ELEMENT_NODE) {
-        const prev = pick(container.childNodes[offset - 1]);
+        const prev = pick(skipEmpty(container.childNodes[offset - 1], "back"));
         if (prev) return { anchor: prev, side: "after" as const };
-        const next = pick(container.childNodes[offset]);
+        const next = pick(skipEmpty(container.childNodes[offset], "forward"));
         if (next) return { anchor: next, side: "before" as const };
       }
       return null;
