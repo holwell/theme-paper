@@ -8,7 +8,7 @@ spec:
     name: Halo
     website: https://github.com/halo-dev
   description: 单栏阅读向博客主题，米黄纸底与衬线正文，适合长篇写作。
-  logo: /upload/%E7%AF%B1%E5%90%8E%E9%9A%88-ico.png
+  logo: /themes/theme-paper/assets/logo.png
   homepage: https://github.com/holwell/theme-paper#readme
   repo: https://github.com/holwell/theme-paper
   issues: https://github.com/holwell/theme-paper/issues
