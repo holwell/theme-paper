@@ -1302,6 +1302,18 @@
     text-decoration: none;
   }
 
+  /* 编辑器里的链接保持正文色 + 细下划线，和阅读页一致：
+     标签是赭石色（筛选入口），链接是正文（引用），一眼能分开。
+     光标给 text 而不是 pointer——点它是还原成源码，不是跳转。 */
+  .compose-text a[data-link] {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, var(--color-accent) 38%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+    cursor: text;
+  }
+
   /* 九宫格相册：ul 用 display: contents 把 li 直接交给外层 grid，
      这样「添加」按钮能和图片占同一个网格，不用额外包一层 */
   .compose-field--media {

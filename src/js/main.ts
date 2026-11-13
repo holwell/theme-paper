@@ -267,6 +267,47 @@ const tagNameFromHref = (href: string) => {
   }
 };
 
+/* ------------------------------------------------------------------
+   正文里的两种行内元素，都是 contenteditable=false 的原子：
+   标签  手工输入 #名字 + 空格，空格是语法终止符，会被吃掉
+   链接  手工输入 [文字](https://…)，右括号自己收口，后面的空格属于正文
+
+   点击其中任意一个都会还原成源码，改完再变回去。
+   ------------------------------------------------------------------ */
+
+/** 普通链接：新窗口打开。rel 不能省，否则新页面能用 window.opener 反向操作本页 */
+const makeLinkAnchor = (text: string, href: string) => {
+  const anchor = document.createElement("a");
+  anchor.href = href;
+  anchor.textContent = text || href;
+  anchor.dataset.link = "1";
+  anchor.target = "_blank";
+  anchor.rel = "noopener noreferrer";
+  anchor.setAttribute("contenteditable", "false");
+  return anchor;
+};
+
+const isExternalHref = (href: string) => /^https?:\/\//i.test(href);
+
+/* 标签终止符被吃掉之后垫的零宽字符。光标需要一个文本节点才能稳定停留，
+   否则部分浏览器会把接着打的字塞进标签里（换行那里也用了同一招）。 */
+const CARET_PAD = "\u200b";
+
+/* 标签：结尾的空格不在正则里，交给调用方先剥掉 */
+const TAG_SYNTAX = /#([^\s#]+)$/;
+/* 链接：右括号收口，方括号里不能有 ] 或换行，地址必须是 http(s) */
+const LINK_SYNTAX = /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)$/;
+/* 模板留下的 ) 还停在光标后面时，括号里还没有右括号 */
+const LINK_OPEN = /\[([^\]\n]+)\]\((https?:\/\/[^\s)]*)$/;
+
+/**
+ * # 前面粘着字母数字或另一个 #，说明它是 URL 的 fragment 或已经打过井号，
+ * 不认成标签。反过来，句号、逗号、引号、汉字后面都该认——
+ * 中文里「。 #日常」的井号前面常常是标点，用白名单会漏掉一大半。
+ */
+const gluedToWord = (before: string) =>
+  before !== "" && (/[A-Za-z0-9]/.test(before) || before === "#");
+
 const describeFailure = async (response: Response) => {
   if (response.status === 401) {
     return "需要登录后才能发布，请先在后台登录。";
@@ -581,36 +622,254 @@ if (composePage) {
 
     /* ---------- 正文编辑器 ---------- */
 
-    // 结构约定：只允许「文本 / <a data-tag> / <br>」三种节点。
+    // 结构约定：只允许「文本 / <a data-tag> / <a data-link> / <br>」四种节点。
     // 回车、粘贴都由脚本接管，所以序列化时不用解析任意 HTML。
+
+    /** 光标位置。输入法有时把光标停在元素节点里，用前一个文本节点兜底 */
     const caretTextBefore = () => {
       const selection = window.getSelection();
       if (!selection || selection.rangeCount === 0 || !selection.isCollapsed) return null;
       const range = selection.getRangeAt(0);
       const node = range.startContainer;
-      if (node.nodeType !== Node.TEXT_NODE) return null;
-      return { node: node as Text, offset: range.startOffset };
+      if (node.nodeType === Node.TEXT_NODE) {
+        return { node: node as Text, offset: range.startOffset };
+      }
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        const prev = node.childNodes[range.startOffset - 1];
+        if (prev?.nodeType === Node.TEXT_NODE) {
+          return { node: prev as Text, offset: (prev.textContent ?? "").length };
+        }
+      }
+      return null;
     };
 
-    /** 光标前若正好是一个未完成的 #标签，返回它的起止位置与查询词 */
+    /**
+     * 把光标所在节点并进它前面的相邻文本节点。
+     * 移动端输入法常把「#」和后面的名字拆成两个文本节点，不合并的话
+     * 正则永远只看得到半截——这是标签在手机上失效的根因之一。
+     * 并完之后光标位置要整体后移，所以把偏移量一起返回。
+     */
+    const mergePrevText = (node: Text, offset: number) => {
+      let current = node;
+      let shift = 0;
+      while (current.previousSibling?.nodeType === Node.TEXT_NODE) {
+        const prev = current.previousSibling as Text;
+        shift += prev.data.length;
+        prev.appendData(current.data);
+        current.remove();
+        current = prev;
+      }
+      return { node: current, offset: offset + shift };
+    };
+
+    /** 光标前的一段文字，可以跨节点往前读 */
+    const textBeforeCaret = (node: Text, offset: number, back = 64) => {
+      let text = node.data.slice(0, offset);
+      let prev = node.previousSibling;
+      while (prev && prev.nodeType === Node.TEXT_NODE && text.length < back) {
+        text = (prev.textContent ?? "") + text;
+        prev = prev.previousSibling;
+      }
+      return text;
+    };
+
+    /** 光标前若正好是一个未完成的 #标签，返回查询词 */
     const tagQueryAtCaret = () => {
       const before = caretTextBefore();
       if (!before) return null;
-      const text = before.node.textContent ?? "";
-      const match = /#([^\s#]*)$/.exec(text.slice(0, before.offset));
-      if (!match) return null;
-      return {
-        node: before.node,
-        start: before.offset - match[0].length,
-        end: before.offset,
-        query: match[1],
-      };
+      const match = /#([^\s#]*)$/.exec(textBeforeCaret(before.node, before.offset));
+      return match ? { query: match[1] } : null;
+    };
+
+    /** 光标前是不是刚打了一个左方括号——用来弹链接模板候选 */
+    const linkTriggerAtCaret = () => {
+      const before = caretTextBefore();
+      if (!before) return false;
+      return textBeforeCaret(before.node, before.offset, 4).endsWith("[");
     };
 
     const hideTagSuggest = () => {
       if (!tagSuggest) return;
       tagSuggest.hidden = true;
       tagSuggest.replaceChildren();
+    };
+
+    /* ---------- 语法：文本 ⇄ 元素 ----------
+       两条语法共用「光标前是什么」这一层判断：
+       标签 #名字 + 空格（空格是终止符，会被吃掉）
+       链接 [文字](https://…)（右括号自己收口，后面的空格是正文）
+       -------------------------------------------------- */
+
+    type SyntaxHit =
+      | { kind: "tag"; name: string; start: number }
+      | { kind: "link"; text: string; href: string; start: number; end: number; pad: string };
+
+    /** 判断光标前这段文字是不是刚好写完了一个标签或链接 */
+    const matchSyntaxAt = (text: string, nextChar: string): SyntaxHit | null => {
+      if (!text) return null;
+      const trailingSpace = /\s$/.test(text);
+      const head = trailingSpace ? text.slice(0, -1) : text;
+
+      // 链接先判：地址里可能带 #fragment，先认链接才不会把锚点当成标签
+      const link = LINK_SYNTAX.exec(head);
+      if (link) {
+        return {
+          kind: "link",
+          text: link[1],
+          href: link[2],
+          start: head.length - link[0].length,
+          end: text.length,
+          pad: trailingSpace ? " " : "",
+        };
+      }
+
+      if (trailingSpace) {
+        const tag = TAG_SYNTAX.exec(head);
+        const name = tag?.[1].trim();
+        if (tag && name && !gluedToWord(head.charAt(tag.index - 1))) {
+          return { kind: "tag", name, start: tag.index };
+        }
+      }
+
+      // 模板留下的右括号还停在光标后面：用户点进括号里打字再敲空格，
+      // 空格就插到了括号里面。跨过右括号把语法收口，空格再补回去。
+      if (trailingSpace && nextChar === ")") {
+        const body = head.trimEnd();
+        const open = LINK_OPEN.exec(body);
+        if (open) {
+          return {
+            kind: "link",
+            text: open[1],
+            href: open[2],
+            start: body.length - open[0].length,
+            end: text.length + 1,
+            pad: " ",
+          };
+        }
+      }
+
+      return null;
+    };
+
+    /** 用一组节点替换 [start, end) 这段文字，光标放到最后一个节点之后 */
+    const replaceRangeWith = (node: Text, start: number, end: number, nodes: Node[]) => {
+      const range = document.createRange();
+      range.setStart(node, start);
+      range.setEnd(node, end);
+      range.deleteContents();
+      const fragment = document.createDocumentFragment();
+      nodes.forEach((item) => fragment.append(item));
+      range.insertNode(fragment);
+
+      const last = nodes[nodes.length - 1];
+      const caret = document.createRange();
+      if (last.nodeType === Node.TEXT_NODE) {
+        caret.setStart(last, (last.textContent ?? "").length);
+      } else {
+        caret.setStartAfter(last);
+      }
+      caret.collapse(true);
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(caret);
+    };
+
+    /**
+     * 光标前刚好写完一个标签或链接，就地换成元素。
+     * 先在「跨节点的虚拟文本」上判断，命中了才真的并节点——
+     * 每次按键都合并 DOM 会把光标弄丢。
+     */
+    const tryCommitSyntax = () => {
+      const before = caretTextBefore();
+      if (!before) return false;
+      const nextChar = before.node.data.charAt(before.offset);
+      if (!matchSyntaxAt(textBeforeCaret(before.node, before.offset), nextChar)) return false;
+
+      const { node, offset } = mergePrevText(before.node, before.offset);
+      const hit = matchSyntaxAt(node.data.slice(0, offset), node.data.charAt(offset));
+      if (!hit) return false;
+
+      if (hit.kind === "tag") {
+        replaceRangeWith(node, hit.start, offset, [
+          makeTagAnchor(hit.name),
+          document.createTextNode(CARET_PAD),
+        ]);
+        if (!tags.includes(hit.name)) tags.push(hit.name);
+      } else {
+        const parts: Node[] = [makeLinkAnchor(hit.text, hit.href)];
+        if (hit.pad) parts.push(document.createTextNode(hit.pad));
+        replaceRangeWith(node, hit.start, hit.end, parts);
+      }
+      hideTagSuggest();
+      scheduleSave();
+      return true;
+    };
+
+    /**
+     * 把一个文本节点里所有完整语法都换成元素。
+     * 失焦、点击别处、提交前各跑一次——用于收掉「点了还原但没再敲空格」的源码。
+     */
+    const parseSyntaxInNode = (node: Text) => {
+      const text = node.data;
+      if (!text) return false;
+
+      const hits: { start: number; end: number; nodes: Node[] }[] = [];
+      let match: RegExpExecArray | null;
+
+      const tagRe = /#([^\s#]+)\s/g;
+      while ((match = tagRe.exec(text))) {
+        // 前面粘着字母数字或另一个 #，多半是 URL 的 fragment 或已经打过的井号
+        if (gluedToWord(text.charAt(match.index - 1))) continue;
+        hits.push({
+          start: match.index,
+          end: match.index + match[0].length,
+          nodes: [makeTagAnchor(match[1]), document.createTextNode(CARET_PAD)],
+        });
+      }
+
+      const linkRe = /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g;
+      while ((match = linkRe.exec(text))) {
+        hits.push({
+          start: match.index,
+          end: match.index + match[0].length,
+          nodes: [makeLinkAnchor(match[1], match[2])],
+        });
+      }
+
+      if (!hits.length) return false;
+
+      // 去掉重叠的（标签可能落在某条链接的地址里），再从后往前替换，
+      // 这样前面的下标不会被后面的替换影响
+      hits.sort((a, b) => a.start - b.start || b.end - a.end);
+      const kept: typeof hits = [];
+      let lastEnd = -1;
+      hits.forEach((hit) => {
+        if (hit.start < lastEnd) return;
+        kept.push(hit);
+        lastEnd = hit.end;
+      });
+
+      kept
+        .sort((a, b) => b.start - a.start)
+        .forEach((hit) => {
+          const range = document.createRange();
+          range.setStart(node, hit.start);
+          range.setEnd(node, hit.end);
+          range.deleteContents();
+          const fragment = document.createDocumentFragment();
+          hit.nodes.forEach((item) => fragment.append(item));
+          range.insertNode(fragment);
+        });
+      return true;
+    };
+
+    /** 编辑器里所有顶层文本节点过一遍语法 */
+    const commitAllSyntax = () => {
+      let changed = false;
+      Array.from(editor.childNodes).forEach((child) => {
+        if (child.nodeType === Node.TEXT_NODE && parseSyntaxInNode(child as Text)) changed = true;
+      });
+      if (changed) scheduleSave();
     };
 
     let tagRequestId = 0;
@@ -661,59 +920,51 @@ if (composePage) {
       }, 180);
     };
 
-    /** 点候选：把光标前的 #查询词 换成 #完整标签，此时还不算确定 */
+    /** 点候选：把光标前的 #查询词 换成 #完整标签，此时还不算确定，等空格 */
     const completeTag = (name: string) => {
-      const target = tagQueryAtCaret();
-      if (!target) return;
-      const range = document.createRange();
-      range.setStart(target.node, target.start);
-      range.setEnd(target.node, target.end);
-      range.deleteContents();
-      const text = document.createTextNode(`#${name}`);
-      range.insertNode(text);
-      const caret = document.createRange();
-      caret.setStart(text, text.length);
-      caret.collapse(true);
-      const selection = window.getSelection();
-      selection?.removeAllRanges();
-      selection?.addRange(caret);
+      const before = caretTextBefore();
+      if (!before) return;
+      const { node, offset } = mergePrevText(before.node, before.offset);
+      const match = /#([^\s#]*)$/.exec(node.data.slice(0, offset));
+      if (!match) return;
+      replaceRangeWith(node, offset - match[0].length, offset, [
+        document.createTextNode(`#${name}`),
+      ]);
       hideTagSuggest();
       scheduleSave();
     };
 
-    /**
-     * 空格触发确定：把光标前的 #标签 就地换成 <a>，并写进 spec.tags。
-     * 两件事一起做——正文里的链接和结构化标签必须同时成立，
-     * 只补一个会出现「正文有链接但筛选查不到」或反过来的情况。
-     */
-    const commitTagAtCaret = () => {
-      const target = tagQueryAtCaret();
-      if (!target) return false;
-      const name = target.query.trim();
-      if (!name) return false;
+    /** 链接模板候选。只有一个条目，本质是「确认我要插一个链接」 */
+    const renderLinkSuggest = () => {
+      if (!tagSuggest) return;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.kind = "link";
+      button.textContent = "[文字](链接)";
+      button.addEventListener("mousedown", (event) => event.preventDefault());
+      button.addEventListener("click", insertLinkTemplate);
+      tagSuggest.replaceChildren(button);
+      tagSuggest.hidden = false;
+    };
 
-      const range = document.createRange();
-      range.setStart(target.node, target.start);
-      range.setEnd(target.node, target.end);
-      range.deleteContents();
+    /** 插入空模板 []()，光标落在方括号里，直接就能打文字 */
+    const insertLinkTemplate = () => {
+      const before = caretTextBefore();
+      if (!before) return;
+      const { node, offset } = mergePrevText(before.node, before.offset);
+      if (!node.data.slice(0, offset).endsWith("[")) return;
 
-      const anchor = makeTagAnchor(name);
-      range.insertNode(anchor);
-
-      const space = document.createTextNode(" ");
-      anchor.after(space);
+      const template = document.createTextNode("[]()");
+      replaceRangeWith(node, offset - 1, offset, [template]);
 
       const caret = document.createRange();
-      caret.setStart(space, space.length);
+      caret.setStart(template, 1);
       caret.collapse(true);
       const selection = window.getSelection();
       selection?.removeAllRanges();
       selection?.addRange(caret);
-
-      if (!tags.includes(name)) tags.push(name);
       hideTagSuggest();
       scheduleSave();
-      return true;
     };
 
     const insertPlainText = (text: string) => {
@@ -765,6 +1016,9 @@ if (composePage) {
     });
     editor.addEventListener("compositionend", () => {
       composing = false;
+      // 中文输入法用空格确认候选词时，那个空格是输入法消费掉的，
+      // keydown / beforeinput 都拿不到，只能等组合结束再判断一次
+      if (tryCommitSyntax()) return;
       const target = tagQueryAtCaret();
       if (target) queueTagSuggest(target.query);
       else hideTagSuggest();
@@ -777,21 +1031,41 @@ if (composePage) {
 
       if (event.key === "Enter") {
         event.preventDefault();
+        tryCommitSyntax();
         insertLineBreak();
-        return;
-      }
-      if (event.key === " ") {
-        if (commitTagAtCaret()) event.preventDefault();
         return;
       }
       if (event.key === "Escape") {
         hideTagSuggest();
+        return;
+      }
+      // 括号自动跳过：模板里已经写好了 ] 和 )，用户再打一遍时跨过去，
+      // 这样「打完文字 → 打 ] → 打 ( → 打网址 → 打 )」是一条自然的输入流
+      if (event.key === "]" || event.key === ")" || event.key === "(") {
+        const selection = window.getSelection();
+        if (!selection || selection.rangeCount === 0 || !selection.isCollapsed) return;
+        const range = selection.getRangeAt(0);
+        if (range.startContainer.nodeType !== Node.TEXT_NODE) return;
+        const text = range.startContainer as Text;
+        if (text.data.charAt(range.startOffset) !== event.key) return;
+        event.preventDefault();
+        const caret = document.createRange();
+        caret.setStart(text, range.startOffset + 1);
+        caret.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(caret);
       }
     });
 
     editor.addEventListener("input", () => {
       scheduleSave();
       if (composing) return;
+      // 空格落地之后才判断：不 preventDefault，是为了让输入法各自的行为都成立
+      if (tryCommitSyntax()) return;
+      if (linkTriggerAtCaret()) {
+        renderLinkSuggest();
+        return;
+      }
       const target = tagQueryAtCaret();
       if (!target) {
         hideTagSuggest();
@@ -800,10 +1074,79 @@ if (composePage) {
       queueTagSuggest(target.query);
     });
 
+    /** 正在被「还原成源码」的那段文字。光标离开它就变回元素 */
+    let revealed: Text | null = null;
+
+    /** 把还露着源码的那段收回去（点击别处、失焦、去点另一个的时候） */
+    const flushRevealed = () => {
+      if (!revealed) return;
+      const node = revealed;
+      revealed = null;
+      // 可能已经被 commitAllSyntax 换掉了，脱落的节点不用再管
+      if (node.isConnected && parseSyntaxInNode(node)) scheduleSave();
+    };
+
+    const revealSource = (anchor: HTMLAnchorElement) => {
+      // 上一条还露着源码就先收回去，否则它会一直停在那里
+      flushRevealed();
+      const tag = anchor.dataset.tag;
+      const source = tag
+        ? `#${tag} `
+        : `[${anchor.textContent ?? ""}](${anchor.getAttribute("href") ?? ""})`;
+      const text = document.createTextNode(source);
+      anchor.replaceWith(text);
+      // 标签后面原来垫着一个零宽字符，还原成源码时把它收掉，
+      // 否则每次「点开再点走」都会多留一个，越攒越多
+      const pad = text.nextSibling;
+      if (pad?.nodeType === Node.TEXT_NODE && (pad.textContent ?? "").startsWith(CARET_PAD)) {
+        (pad as Text).deleteData(0, 1);
+        if (!(pad as Text).data) pad.remove();
+      }
+      revealed = text;
+
+      editor.focus();
+      const caret = document.createRange();
+      caret.setStart(text, source.length);
+      caret.collapse(true);
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(caret);
+      scheduleSave();
+    };
+
+    /**
+     * 点正文里的标签或链接，就地还原成源码。
+     * 用 pointerdown 而不是 click：不拦的话 <a> 会真的跳转，
+     * 手机上还会先闪一下目标地址。
+     */
+    editor.addEventListener("pointerdown", (event) => {
+      const target = event.target as HTMLElement | null;
+      const anchor = target?.closest?.("a[data-tag], a[data-link]");
+      if (!(anchor instanceof HTMLAnchorElement)) return;
+      event.preventDefault();
+      revealSource(anchor);
+    });
+
+    document.addEventListener("selectionchange", () => {
+      if (!revealed) return;
+      const selection = window.getSelection();
+      if (!selection || selection.rangeCount === 0) return;
+      if (selection.getRangeAt(0).startContainer === revealed) return;
+      flushRevealed();
+    });
+
+    editor.addEventListener("blur", () => {
+      flushRevealed();
+      commitAllSyntax();
+    });
+
     editor.addEventListener("paste", (event) => {
       event.preventDefault();
       const text = event.clipboardData?.getData("text/plain") ?? "";
-      if (text) insertPlainText(text);
+      if (!text) return;
+      insertPlainText(text);
+      // 程序化插入不会触发 input，粘进来的 #标签 / [文字](url) 要自己扫一遍
+      commitAllSyntax();
     });
 
     /** 正文 → { raw, html }。raw 是纯文本（含 #标签），html 里的 #标签 是链接 */
@@ -824,10 +1167,23 @@ if (composePage) {
           return;
         }
         if (node.nodeName === "A") {
-          const name = (node as HTMLElement).dataset.tag ?? "";
-          if (!name) return;
-          raw += name;
-          html += `<a href="${tagHref(name)}">${escapeHtml(name)}</a>`;
+          const anchor = node as HTMLAnchorElement;
+          const tag = anchor.dataset.tag;
+          if (tag) {
+            raw += tag;
+            // class="tag" 是插件控制台的约定：它只认 a.tag，
+            // 缺了这个类，在控制台保存一次就会把 spec.tags 清空
+            html += `<a class="tag" href="${tagHref(tag)}">${escapeHtml(tag)}</a>`;
+            return;
+          }
+          if (anchor.dataset.link !== undefined) {
+            const text = anchor.textContent ?? "";
+            raw += text;
+            // target / rel 必须写进存储的 HTML：前台是 th:utext 直出，
+            // 不经过编辑器，只加在 DOM 上不会生效
+            html += `<a href="${escapeHtml(anchor.getAttribute("href") ?? "")}" target="_blank" rel="noopener noreferrer">${escapeHtml(text)}</a>`;
+            return;
+          }
           return;
         }
         // 兜底：万一浏览器塞了块级元素进来，按换行处理
@@ -1503,8 +1859,17 @@ if (composePage) {
         if (node.nodeName === "A") {
           const anchor = node as HTMLAnchorElement;
           const name = anchor.dataset.tag || tagNameFromHref(anchor.getAttribute("href") ?? "");
-          if (!name) return;
-          fragment.append(makeTagAnchor(name));
+          if (name) {
+            fragment.append(makeTagAnchor(name));
+            return;
+          }
+          const href = anchor.getAttribute("href") ?? "";
+          fragment.append(
+            isExternalHref(href)
+              ? makeLinkAnchor(anchor.textContent ?? "", href)
+              : (anchor.textContent ?? ""),
+          );
+          return;
         }
       });
       editor.replaceChildren(fragment);
@@ -1533,7 +1898,16 @@ if (composePage) {
           if (node.nodeName === "A") {
             const anchor = node as HTMLAnchorElement;
             const name = anchor.dataset.tag || tagNameFromHref(anchor.getAttribute("href") ?? "");
-            fragment.append(name ? makeTagAnchor(name) : (anchor.textContent ?? ""));
+            if (name) {
+              fragment.append(makeTagAnchor(name));
+              return;
+            }
+            const href = anchor.getAttribute("href") ?? "";
+            fragment.append(
+              isExternalHref(href)
+                ? makeLinkAnchor(anchor.textContent ?? "", href)
+                : (anchor.textContent ?? ""),
+            );
             return;
           }
           // em / strong / code 这类行内元素退化成纯文本，编辑器不认它们
@@ -1723,12 +2097,108 @@ if (composePage) {
        ?edit= 在打开编辑时已经从地址栏抹掉了，不会自己再弹一次。 */
     const returnUrl = () => window.location.pathname + window.location.search;
 
+    /* ---------- 发布前：把正文里提到的已有标签接上 ---------- */
+
+    let tagCache: string[] | null = null;
+
+    /** 全部标签（自己所有瞬间用过的），一次会话只拉一次 */
+    const loadAllTags = async (): Promise<string[]> => {
+      if (tagCache) return tagCache;
+      try {
+        const response = await fetch(MOMENT_TAGS_API, { credentials: "same-origin" });
+        if (!response.ok) return [];
+        const data = await response.json();
+        tagCache = Array.isArray(data)
+          ? data.filter((item): item is string => typeof item === "string")
+          : [];
+        return tagCache;
+      } catch {
+        return [];
+      }
+    };
+
+    /**
+     * 在一段文字里找标签的首次出现。
+     * 中文没有词边界，只能折中：标签首尾是汉字就不卡边界，是拉丁字母
+     * 就必须前后都不是字母数字，否则 Go 会命中 Google 里的 Go。
+     */
+    const firstHit = (text: string, tag: string) => {
+      const cjk = /[\u4e00-\u9fa5]/;
+      const word = /[A-Za-z0-9]/;
+      const headCjk = cjk.test(tag.charAt(0));
+      const tailCjk = cjk.test(tag.charAt(tag.length - 1));
+      let from = 0;
+      while (from <= text.length) {
+        const index = text.indexOf(tag, from);
+        if (index < 0) return -1;
+        const before = text.charAt(index - 1);
+        const after = text.charAt(index + tag.length);
+        if ((headCjk || !word.test(before)) && (tailCjk || !word.test(after))) return index;
+        from = index + 1;
+      }
+      return -1;
+    };
+
+    /**
+     * 扫描正文，把已有标签的首次出现接成标签链接，并写进 spec.tags。
+     * 只在「点了发布、还没真正发出去」之间跑，规则必须保守：
+     * 长度 ≥ 2、最长优先、每个标签只接一次、已经在 spec.tags 里的跳过
+     * （这样编辑保存时不会把用户特意删掉的链接又加回来）。
+     */
+    const autoLinkTags = async () => {
+      const all = await loadAllTags();
+      const candidates = all
+        .map((name) => name.trim())
+        .filter((name, index, list) => name.length >= 2 && list.indexOf(name) === index)
+        .sort((a, b) => b.length - a.length);
+      if (!candidates.length) return;
+
+      const used = new Set(tags);
+      Array.from(editor.childNodes).forEach((child) => {
+        if (child.nodeType !== Node.TEXT_NODE) return;
+        const node = child as Text;
+        const text = node.data;
+        if (!text) return;
+
+        const hits: { start: number; end: number; name: string }[] = [];
+        candidates.forEach((name) => {
+          if (used.has(name)) return;
+          const index = firstHit(text, name);
+          // 前面紧挨 # 的，说明用户已经手打过，别再套一层
+          if (index < 0 || text.charAt(index - 1) === "#") return;
+          hits.push({ start: index, end: index + name.length, name });
+        });
+        if (!hits.length) return;
+
+        hits.sort((a, b) => a.start - b.start || b.end - a.end);
+        const kept: typeof hits = [];
+        let lastEnd = -1;
+        hits.forEach((hit) => {
+          if (hit.start < lastEnd) return;
+          kept.push(hit);
+          lastEnd = hit.end;
+        });
+
+        kept
+          .sort((a, b) => b.start - a.start)
+          .forEach((hit) => {
+            const range = document.createRange();
+            range.setStart(node, hit.start);
+            range.setEnd(node, hit.end);
+            range.deleteContents();
+            range.insertNode(makeTagAnchor(hit.name));
+            used.add(hit.name);
+            if (!tags.includes(hit.name)) tags.push(hit.name);
+          });
+      });
+    };
+
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       if (submitButton.disabled) return;
 
-      const { raw, html } = serialize();
-      if (!raw && media.length === 0) {
+      const preview = serialize();
+      if (!preview.raw && media.length === 0) {
         setStatus("写点什么，或者放张图。", true);
         return;
       }
@@ -1750,6 +2220,12 @@ if (composePage) {
       const isEdit = editingName !== null;
       submitButton.disabled = true;
       try {
+        // 顺序不能反：先把没收口的源码变成元素，扫描才不会把标签文字
+        // 当成普通文本再套一层
+        commitAllSyntax();
+        await autoLinkTags();
+        const { raw, html } = serialize();
+
         // 远端图片原样带回去，只有新选的文件需要上传
         const pending = media.filter((item) => item.file);
         let uploaded = 0;
