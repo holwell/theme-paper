@@ -1302,13 +1302,13 @@
     text-decoration: none;
   }
 
-  /* 编辑器里的链接保持正文色 + 细下划线，和阅读页一致：
-     标签是赭石色（筛选入口），链接是正文（引用），一眼能分开。
+  /* 编辑器里的链接和标签同一个颜色（赭黄），和标签区分靠下划线：
+     标签是「筛选题材」的入口，链接是「引用的东西」。
      光标给 text 而不是 pointer——点它是还原成源码，不是跳转。 */
   .compose-text a[data-link] {
-    color: inherit;
+    color: var(--color-accent);
     text-decoration: underline;
-    text-decoration-color: color-mix(in oklab, var(--color-accent) 38%, transparent);
+    text-decoration-color: color-mix(in oklab, var(--color-accent) 45%, transparent);
     text-decoration-thickness: 1px;
     text-underline-offset: 0.18em;
     cursor: text;

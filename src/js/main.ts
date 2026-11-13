@@ -774,6 +774,9 @@ if (composePage) {
       selection?.addRange(caret);
     };
 
+    /** 刚由语法变出来的元素。光标在它旁边时先放过一轮，避免「提交即弹回源码」 */
+    let justCommitted: HTMLAnchorElement | null = null;
+
     /**
      * 光标前刚好写完一个标签或链接，就地换成元素。
      * 先在「跨节点的虚拟文本」上判断，命中了才真的并节点——
@@ -789,21 +792,21 @@ if (composePage) {
       const hit = matchSyntaxAt(node.data.slice(0, offset), node.data.charAt(offset));
       if (!hit) return false;
 
+      const anchor =
+        hit.kind === "tag" ? makeTagAnchor(hit.name) : makeLinkAnchor(hit.text, hit.href);
+      // 链接后面也垫一个零宽字符（原本有空格就用那个空格）：
+      // 光标因此永远停在「元素的下一个文本节点里」，而不是元素边上。
+      const pad = document.createTextNode(hit.kind === "tag" ? CARET_PAD : hit.pad || CARET_PAD);
       if (hit.kind === "tag") {
-        replaceRangeWith(node, hit.start, offset, [
-          makeTagAnchor(hit.name),
-          document.createTextNode(CARET_PAD),
-        ]);
+        replaceRangeWith(node, hit.start, offset, [anchor, pad]);
         if (!tags.includes(hit.name)) tags.push(hit.name);
       } else {
-        // 链接后面也垫一个零宽字符（原本有空格就用那个空格）：
-        // 光标因此永远停在「元素的下一个文本节点里」，而不是元素边上。
-        // 这一点很关键——否则刚提交完就会被下面的「贴边展开」立刻弹回源码。
-        replaceRangeWith(node, hit.start, hit.end, [
-          makeLinkAnchor(hit.text, hit.href),
-          document.createTextNode(hit.pad || CARET_PAD),
-        ]);
+        replaceRangeWith(node, hit.start, hit.end, [anchor, pad]);
       }
+      // 光标这时就停在垫的零宽字符里，紧挨着刚变出来的元素。把元素记下来，
+      // 下一次贴边判断遇到它当作「刚提交完」放过——否则刚打完就弹回源码。
+      // 任何一次按键或点击都会清掉这个标记，之后光标再到末尾就能正常展开。
+      justCommitted = anchor;
       hideTagSuggest();
       scheduleSave();
       return true;
@@ -1034,6 +1037,8 @@ if (composePage) {
     editor.addEventListener("keydown", (event) => {
       // 中文输入法的组合态里，空格和回车属于输入法，不能抢
       if (event.isComposing || composing) return;
+      // 用户动手了，说明「刚提交完」那一轮已经过去，标记可以清掉
+      justCommitted = null;
 
       if (event.key === "Enter") {
         event.preventDefault();
@@ -1151,10 +1156,21 @@ if (composePage) {
       const pick = (node: Node | null | undefined) =>
         node instanceof HTMLAnchorElement && (node.dataset.tag || node.dataset.link) ? node : null;
 
-      /** 越过空的文本节点往一个方向找，返回第一个「不是空壳」的兄弟 */
+      /**
+       * 越过「空壳」往一个方向找，返回第一个真正有内容的兄弟。
+       *
+       * 空壳有两种：彻底空的文本节点，和提交语法时垫的那个零宽字符。
+       * 后者看着没宽度，但它在 DOM 里是一个实打实的文本节点——光标停在
+       * 正文末尾（链接后面）时，落点就在它后面，不跳过的话「贴着」判不出来，
+       * 表现就是「只有第一次能进编辑态」。
+       */
       const skipEmpty = (node: Node | null | undefined, direction: "back" | "forward") => {
         let current = node ?? null;
-        while (current && current.nodeType === Node.TEXT_NODE && !(current as Text).data) {
+        while (
+          current &&
+          current.nodeType === Node.TEXT_NODE &&
+          /^\u200b*$/.test((current as Text).data)
+        ) {
           current = direction === "back" ? current.previousSibling : current.nextSibling;
         }
         return current;
@@ -1165,6 +1181,24 @@ if (composePage) {
 
       if (container.nodeType === Node.TEXT_NODE) {
         const text = container as Text;
+        // 光标停在提交时垫的零宽字符里：它紧挨着元素，视觉上就是「元素后面」。
+        // 只在它后面什么都没有（正文末尾）时才认——中间还有字的话不能认，
+        // 否则光标会迈不过元素：展开、收回、再展开，永远走不到右边去。
+        if (
+          text.data !== "" &&
+          /^\u200b+$/.test(text.data) &&
+          !skipEmpty(text.nextSibling, "forward")
+        ) {
+          const prev = pick(skipEmpty(text.previousSibling, "back"));
+          if (prev) {
+            // 刚提交完的那一次放过，不然打完就弹回源码
+            if (prev === justCommitted) {
+              justCommitted = null;
+              return null;
+            }
+            return { anchor: prev, side: "after" as const };
+          }
+        }
         // 光标压在文字最前面 → 前面就是元素，光标贴在它后面
         if (offset === 0) {
           const prev = pick(skipEmpty(text.previousSibling, "back"));
@@ -1225,6 +1259,7 @@ if (composePage) {
      * 手机上还会先闪一下目标地址。
      */
     editor.addEventListener("pointerdown", (event) => {
+      justCommitted = null;
       const target = event.target as HTMLElement | null;
       const anchor = target?.closest?.("a[data-tag], a[data-link]");
       if (!(anchor instanceof HTMLAnchorElement)) return;
