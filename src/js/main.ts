@@ -290,8 +290,16 @@ const makeLinkAnchor = (text: string, href: string) => {
 const isExternalHref = (href: string) => /^https?:\/\//i.test(href);
 
 /* 标签终止符被吃掉之后垫的零宽字符。光标需要一个文本节点才能稳定停留，
-   否则部分浏览器会把接着打的字塞进标签里（换行那里也用了同一招）。 */
-const CARET_PAD = "\u200b";
+   否则部分浏览器会把接着打的字塞进标签里（换行那里也用了同一招）。
+
+   用 U+2060 WORD JOINER 而不是更常见的 U+200B：U+200B 在 Unicode 换行算法里
+   是个「断行机会」，Chrome 会为它切出一个独立排版单元，光标紧挨在它前面时
+   会被算到前一个字的中点——实测偏 8.17px，正好半个汉字。U+2060 的作用正好
+   相反（不许断行），同一个位置量出来是准的。 */
+const CARET_PAD = "\u2060";
+
+/* 老草稿里存的是 U+200B，读回来要一并当占位符处理 */
+const PAD_CHARS = /[\u200b\u2060]/g;
 
 /* 标签：结尾的空格不在正则里，交给调用方先剥掉 */
 const TAG_SYNTAX = /#([^\s#]+)$/;
@@ -1014,20 +1022,30 @@ if (composePage) {
       // 第一个字母当成普通文本直接上屏——打 hua，h 立刻落地、候选框里只剩 ua。
       // 提交标签 / 链接那条路径之所以没事，是因为它把光标放进了垫的文本节点。
       let host = br.nextSibling;
+      let offset = 0;
       if (host && host.nodeType === Node.TEXT_NODE) {
         const text = host as Text;
-        // 拆分文本节点留下的空壳：补一个零宽字符，光标才有地方站
-        if (!text.data) text.data = CARET_PAD;
-        host = text;
+        if (!text.data) {
+          // 拆分文本节点留下的空壳：补一个零宽字符占位，光标落到它后面
+          text.data = CARET_PAD;
+          offset = CARET_PAD.length;
+        }
       } else {
         // 末尾换行时浏览器不会自己补行，垫一个零宽字符，序列化时再滤掉
         const pad = document.createTextNode(CARET_PAD);
         br.after(pad);
         host = pad;
+        offset = pad.length;
       }
-      // 光标放在垫的零宽字符前面：它正好挡住「贴着元素」的判定，
-      // 不会刚换行就把下一行的标签 / 链接弹回源码。
-      selection.collapse(host as Text, 0);
+      // 光标放在占位符「后面」：占位符就留在行首当撑行符，而它唯一会把光标
+      // 算错的位置——光标紧挨在它前面、它又正好在文本节点末尾——就碰不到了。
+      selection.collapse(host as Text, offset);
+      // 下一行紧跟着标签 / 链接时，光标正好贴在它前面，先挡一轮，
+      // 否则刚换行就被「贴边展开」弹成源码
+      const after = (host as Text).nextSibling;
+      if (after instanceof HTMLAnchorElement && (after.dataset.tag || after.dataset.link)) {
+        justCommitted = after;
+      }
       scheduleSave();
     };
 
@@ -1038,6 +1056,8 @@ if (composePage) {
     });
     editor.addEventListener("compositionend", () => {
       composing = false;
+      // 组合态里动 DOM 会把候选词打散，收尾之后才清多余的占位符
+      dropStrayPad();
       // 中文输入法用空格确认候选词时，那个空格是输入法消费掉的，
       // keydown / beforeinput 都拿不到，只能等组合结束再判断一次
       if (tryCommitSyntax()) return;
@@ -1132,6 +1152,28 @@ if (composePage) {
       drop(node.nextSibling, (sibling) => sibling.nextSibling);
     };
 
+    /**
+     * 光标紧挨在占位符前面时，把它清掉。
+     *
+     * 占位符只在「这一行还空着」的时候有用（不垫它，末尾回车不出新行）。
+     * 这一行有了字之后它就是累赘：光标停在它前面时，Chrome 会把光标算到
+     * 前一个字的中点——像素级验过，偏 8.17px，正好半个汉字。
+     *
+     * 只清「后面还有别的行」的那些节点。最后一行的占位符是撑行符：清掉
+     * 之后这一行被删空，整行会塌掉、光标掉回元素层，又变回输入法丢首字母
+     * 的老毛病。留着它，代价只是光标停在它前面时略偏左——比整行塌掉划算。
+     */
+    const dropStrayPad = () => {
+      const before = caretTextBefore();
+      if (!before) return;
+      const { node, offset } = before;
+      if (node.data.charAt(offset) !== CARET_PAD) return;
+      if (!node.nextSibling) return;
+      const rest = node.data.slice(offset + 1).replace(PAD_CHARS, "");
+      if (!rest) return;
+      node.deleteData(offset, 1);
+    };
+
     /** 把还露着源码的那段收回去（点击别处、失焦、去点另一个的时候） */
     const flushRevealed = () => {
       if (!revealed) return [];
@@ -1182,7 +1224,7 @@ if (composePage) {
         while (
           current &&
           current.nodeType === Node.TEXT_NODE &&
-          /^\u200b*$/.test((current as Text).data)
+          /^[\u200b\u2060]*$/.test((current as Text).data)
         ) {
           current = direction === "back" ? current.previousSibling : current.nextSibling;
         }
@@ -1199,7 +1241,7 @@ if (composePage) {
         // 否则光标会迈不过元素：展开、收回、再展开，永远走不到右边去。
         if (
           text.data !== "" &&
-          /^\u200b+$/.test(text.data) &&
+          /^[\u200b\u2060]+$/.test(text.data) &&
           !skipEmpty(text.nextSibling, "forward")
         ) {
           const prev = pick(skipEmpty(text.previousSibling, "back"));
@@ -1220,7 +1262,14 @@ if (composePage) {
         // 光标压在文字最后面 → 后面就是元素，光标贴在它前面
         if (offset === text.data.length) {
           const next = pick(skipEmpty(text.nextSibling, "forward"));
-          if (next) return { anchor: next, side: "before" as const };
+          if (next) {
+            // 刚换行时这里贴着的是下一行的标签 / 链接，放过一轮
+            if (next === justCommitted) {
+              justCommitted = null;
+              return null;
+            }
+            return { anchor: next, side: "before" as const };
+          }
         }
         return null;
       }
@@ -1247,12 +1296,17 @@ if (composePage) {
         : `[${anchor.textContent ?? ""}](${anchor.getAttribute("href") ?? ""})`;
       const text = document.createTextNode(source);
       anchor.replaceWith(text);
-      // 元素后面原来垫着一个零宽字符，还原成源码时把它收掉，
-      // 否则每次「点开再点走」都会多留一个，越攒越多
+      // 元素后面原来垫着一个占位符，还原成源码时把它收掉，
+      // 否则每次「点开再点走」都会多留一个，越攒越多。
+      // 老草稿里的 U+200B 也算，不然重开旧草稿会留一堆看不见的字符。
       const pad = text.nextSibling;
-      if (pad?.nodeType === Node.TEXT_NODE && (pad.textContent ?? "").startsWith(CARET_PAD)) {
-        (pad as Text).deleteData(0, 1);
-        if (!(pad as Text).data) pad.remove();
+      if (pad && pad.nodeType === Node.TEXT_NODE) {
+        const node = pad as Text;
+        const head = node.data.charAt(0);
+        if (head === CARET_PAD || head === "\u200b") {
+          node.deleteData(0, 1);
+          if (!node.data) node.remove();
+        }
       }
       revealed = text;
 
@@ -1287,6 +1341,10 @@ if (composePage) {
     document.addEventListener("selectionchange", () => {
       // 输入法组合态里光标是被输入法借走的，这时候换 DOM 会把候选词打散
       if (composing) return;
+
+      // 光标挪到占位符前面时（Home、点到行首）先把它清掉，
+      // 否则接下来打的字会落在它左边，光标被算到前一个字的中点
+      dropStrayPad();
 
       let justFlushed: Node[] = [];
       if (revealed) {
@@ -1326,7 +1384,7 @@ if (composePage) {
 
       editor.childNodes.forEach((node) => {
         if (node.nodeType === Node.TEXT_NODE) {
-          const text = (node.textContent ?? "").replace(/\u200b/g, "");
+          const text = (node.textContent ?? "").replace(PAD_CHARS, "");
           raw += text;
           html += escapeHtml(text);
           return;
@@ -2019,7 +2077,7 @@ if (composePage) {
       const fragment = document.createDocumentFragment();
       template.content.childNodes.forEach((node) => {
         if (node.nodeType === Node.TEXT_NODE) {
-          fragment.append((node.textContent ?? "").replace(/\u200b/g, ""));
+          fragment.append((node.textContent ?? "").replace(PAD_CHARS, ""));
           return;
         }
         if (node.nodeName === "BR") {
@@ -2058,7 +2116,7 @@ if (composePage) {
       const appendInline = (parent: Node) => {
         parent.childNodes.forEach((node) => {
           if (node.nodeType === Node.TEXT_NODE) {
-            fragment.append((node.textContent ?? "").replace(/\u200b/g, ""));
+            fragment.append((node.textContent ?? "").replace(PAD_CHARS, ""));
             return;
           }
           if (node.nodeName === "BR") {
