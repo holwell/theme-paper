@@ -1008,13 +1008,26 @@ if (composePage) {
       range.deleteContents();
       const br = document.createElement("br");
       range.insertNode(br);
-      // 末尾换行时浏览器不会自己补行，垫一个零宽字符，序列化时再滤掉
-      if (!br.nextSibling) br.after(document.createTextNode("\u200b"));
-      const caret = document.createRange();
-      caret.setStartAfter(br);
-      caret.collapse(true);
-      selection.removeAllRanges();
-      selection.addRange(caret);
+
+      // 光标必须落在「文本节点里面」，不能停在元素层（<br> 与下一个节点之间）。
+      // 停在元素层时浏览器没有现成的文本节点承载组合态，输入法会把拼音的
+      // 第一个字母当成普通文本直接上屏——打 hua，h 立刻落地、候选框里只剩 ua。
+      // 提交标签 / 链接那条路径之所以没事，是因为它把光标放进了垫的文本节点。
+      let host = br.nextSibling;
+      if (host && host.nodeType === Node.TEXT_NODE) {
+        const text = host as Text;
+        // 拆分文本节点留下的空壳：补一个零宽字符，光标才有地方站
+        if (!text.data) text.data = CARET_PAD;
+        host = text;
+      } else {
+        // 末尾换行时浏览器不会自己补行，垫一个零宽字符，序列化时再滤掉
+        const pad = document.createTextNode(CARET_PAD);
+        br.after(pad);
+        host = pad;
+      }
+      // 光标放在垫的零宽字符前面：它正好挡住「贴着元素」的判定，
+      // 不会刚换行就把下一行的标签 / 链接弹回源码。
+      selection.collapse(host as Text, 0);
       scheduleSave();
     };
 
