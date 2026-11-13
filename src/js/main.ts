@@ -2351,19 +2351,27 @@ if (composePage) {
      * 在一段文字里找标签的首次出现。
      * 中文没有词边界，只能折中：标签首尾是汉字就不卡边界，是拉丁字母
      * 就必须前后都不是字母数字，否则 Go 会命中 Google 里的 Go。
+     *
+     * strict 是给单字标签用的：要求前后都是标点、空白或首尾。中文单字没法
+     * 判断词边界（「梦」和「梦想」里的「梦」长得一样），所以先找「单独成词」
+     * 的那次，找不到再退回宽松匹配——放开单字，但不至于每次都挑中词内那个。
      */
-    const firstHit = (text: string, tag: string) => {
+    const firstHit = (text: string, tag: string, strict = false) => {
       const cjk = /[\u4e00-\u9fa5]/;
       const word = /[A-Za-z0-9]/;
       const headCjk = cjk.test(tag.charAt(0));
       const tailCjk = cjk.test(tag.charAt(tag.length - 1));
+      const bare = (ch: string) => !ch || (!word.test(ch) && !cjk.test(ch));
       let from = 0;
       while (from <= text.length) {
         const index = text.indexOf(tag, from);
         if (index < 0) return -1;
         const before = text.charAt(index - 1);
         const after = text.charAt(index + tag.length);
-        if ((headCjk || !word.test(before)) && (tailCjk || !word.test(after))) return index;
+        const ok = strict
+          ? bare(before) && bare(after)
+          : (headCjk || !word.test(before)) && (tailCjk || !word.test(after));
+        if (ok) return index;
         from = index + 1;
       }
       return -1;
@@ -2371,15 +2379,19 @@ if (composePage) {
 
     /**
      * 扫描正文，把已有标签的首次出现接成标签链接，并写进 spec.tags。
-     * 只在「点了发布、还没真正发出去」之间跑，规则必须保守：
-     * 长度 ≥ 2、最长优先、每个标签只接一次、已经在 spec.tags 里的跳过
+     * 只在「点了发布、还没真正发出去」之间跑，规则保守：
+     * 最长优先、每个标签只接一次、已经在 spec.tags 里的跳过
      * （这样编辑保存时不会把用户特意删掉的链接又加回来）。
+     *
+     * 单字标签也接。中文单字做标签是正常需求（「梦」「春」），早先挡了一道
+     * length ≥ 2，结果建了单字标签却永远接不上。代价是它可能命中词内的字，
+     * 所以单字走 strict 优先，见 firstHit。
      */
     const autoLinkTags = async () => {
       const all = await loadAllTags();
       const candidates = all
         .map((name) => name.trim())
-        .filter((name, index, list) => name.length >= 2 && list.indexOf(name) === index)
+        .filter((name, index, list) => name.length > 0 && list.indexOf(name) === index)
         .sort((a, b) => b.length - a.length);
       if (!candidates.length) return;
 
@@ -2393,7 +2405,9 @@ if (composePage) {
         const hits: { start: number; end: number; name: string }[] = [];
         candidates.forEach((name) => {
           if (used.has(name)) return;
-          const index = firstHit(text, name);
+          // 单字先找单独成词的位置，找不到再退回宽松匹配
+          let index = name.length === 1 ? firstHit(text, name, true) : -1;
+          if (index < 0) index = firstHit(text, name);
           // 前面紧挨 # 的，说明用户已经手打过，别再套一层
           if (index < 0 || text.charAt(index - 1) === "#") return;
           hits.push({ start: index, end: index + name.length, name });
