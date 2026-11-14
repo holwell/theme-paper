@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 /**
  * 把构建产物同步到静态预览目录。
  *
@@ -9,8 +10,15 @@
  *
  * 用法：pnpm build-only && pnpm preview:sync
  */
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { createHash } from "node:crypto";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 
 const root = process.cwd();
@@ -85,6 +93,19 @@ for (const name of htmlFiles) {
   if (next !== html) {
     writeFileSync(file, next);
     touched.push(name);
+  }
+}
+
+// 动态 import 拆出来的 chunk（正文编辑器、Markdown 渲染）：
+// main-*.js 里按相对路径引用它们，所以得一起拷到 assets/，
+// 否则预览页打开发布页时那两个 chunk 会 404。
+const chunks = entries.filter((name) => name.endsWith(".js") && !name.startsWith("main-"));
+for (const name of chunks) {
+  copyFileSync(join(assetsDir, name), join(previewAssets, name));
+}
+for (const name of readdirSync(previewAssets)) {
+  if (name.endsWith(".js") && !name.startsWith("main-") && !chunks.includes(name)) {
+    rmSync(join(previewAssets, name), { force: true });
   }
 }
 

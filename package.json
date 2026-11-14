@@ -13,10 +13,15 @@
     "prepare": "vp config",
     "skills:update": "npx skills update"
   },
+  "dependencies": {
+    "markdown-it": "^15.0.3",
+    "typora-web": "^0.3.1"
+  },
   "devDependencies": {
     "@halo-dev/theme-package-cli": "^1.0.1",
     "@halo-dev/vite-plugin-halo-theme": "^1.0.3",
     "@tailwindcss/vite": "^4.3.5",
+    "@types/markdown-it": "^14.2.0",
     "@types/node": "18.11.9",
     "cn-font-split": "^7.4.3",
     "tailwindcss": "^4.3.5",

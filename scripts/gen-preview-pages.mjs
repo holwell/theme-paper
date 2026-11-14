@@ -367,16 +367,7 @@ const composePage = page(
 
               <div class="compose-main">
                 <div class="compose-field compose-field--text">
-                  <div
-                    class="compose-text"
-                    contenteditable="true"
-                    role="textbox"
-                    aria-multiline="true"
-                    aria-label="瞬间内容"
-                    data-compose-text
-                    data-placeholder="此刻……"
-                  >把书桌收拾干净之后，坐下来写了三百字。原来我一直在等一个"可以开始"的信号。<a href="./moments.html?tag=%E6%97%A5%E5%B8%B8" data-tag="日常" contenteditable="false">日常</a> 标签链接的文本不带井号，井号只出现在列表页。</div>
-                  <div class="compose-suggest" data-compose-tag-suggest hidden></div>
+                  <div class="compose-editor" data-compose-editor data-placeholder="此刻……"></div>
                 </div>
 
                 <div class="compose-field compose-field--media" data-compose-media>
@@ -418,6 +409,21 @@ const composePage = page(
                     <button type="button" class="compose-link-add" data-compose-link-add>加入</button>
                     <button type="button" data-compose-link-cancel>取消</button>
                   </div>
+                </div>
+
+                <div class="compose-field compose-field--block compose-field--tags">
+                  <div class="compose-row compose-row--static">
+                    <svg class="compose-row-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8Z" />
+                      <circle cx="7" cy="7" r="1.2" />
+                    </svg>
+                    <div class="compose-tags" data-compose-tags>
+                      <div class="compose-taglist" data-compose-taglist></div>
+                      <span class="compose-tag-empty" data-compose-tag-empty>正文里的标签会自动出现在这里，也可以手动添加</span>
+                      <input class="compose-tag-input" type="text" autocomplete="off" aria-label="添加标签" data-compose-tag-input />
+                    </div>
+                  </div>
+                  <div class="compose-suggest" data-compose-tag-suggest hidden></div>
                 </div>
 
                 <div class="compose-field compose-field--block">

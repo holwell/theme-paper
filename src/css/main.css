@@ -1000,6 +1000,112 @@
     margin-bottom: 0;
   }
 
+  /* 正文现在是 Markdown 渲染出来的，块级元素得有自己的样子。
+     之前只会有 <p>，所以这里一直是空的。 */
+  .moment-content h1,
+  .moment-content h2,
+  .moment-content h3,
+  .moment-content h4 {
+    margin: 1.4em 0 0.6em;
+    font-weight: 600;
+    line-height: 1.45;
+    letter-spacing: 0.02em;
+  }
+
+  .moment-content h1 {
+    font-size: 1.3em;
+  }
+
+  .moment-content h2 {
+    font-size: 1.16em;
+  }
+
+  .moment-content h3,
+  .moment-content h4 {
+    font-size: 1.04em;
+  }
+
+  .moment-content blockquote {
+    margin: 0.9em 0;
+    padding-left: 0.9em;
+    border-left: 2px solid color-mix(in oklab, var(--color-accent) 32%, transparent);
+    color: var(--color-body);
+  }
+
+  .moment-content blockquote p:last-child {
+    margin-bottom: 0;
+  }
+
+  .moment-content ul,
+  .moment-content ol {
+    margin: 0.6em 0;
+    padding-left: 1.4em;
+  }
+
+  .moment-content li {
+    margin: 0.2em 0;
+  }
+
+  .moment-content ul > li {
+    list-style: disc;
+  }
+
+  .moment-content ol > li {
+    list-style: decimal;
+  }
+
+  .moment-content ul > li {
+    list-style: disc;
+  }
+
+  .moment-content ol > li {
+    list-style: decimal;
+  }
+
+  .moment-content li p {
+    margin: 0;
+  }
+
+  .moment-content code {
+    padding: 0.1em 0.3em;
+    border-radius: 3px;
+    background: var(--color-code-bg);
+    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    font-size: 0.9em;
+    letter-spacing: 0;
+  }
+
+  .moment-content pre {
+    margin: 0.9em 0;
+    padding: 0.8em 1em;
+    overflow-x: auto;
+    border-radius: 6px;
+    background: var(--color-pre-bg);
+    color: var(--color-pre-fg);
+    font-size: 0.86em;
+    line-height: 1.65;
+  }
+
+  .moment-content pre code {
+    padding: 0;
+    background: none;
+    color: inherit;
+    font-size: inherit;
+  }
+
+  .moment-content img {
+    display: block;
+    max-width: 100%;
+    margin: 0.9em 0;
+    border-radius: 4px;
+  }
+
+  .moment-content hr {
+    margin: 1.4em 0;
+    border: 0;
+    border-top: 1px solid var(--color-line);
+  }
+
   /* 瞬间里的链接跟正文同色，只靠一条低调的下划线提示可点。
      蓝色会把整段正文的暖灰调子拽走，而瞬间本来就是一块连续的文字，
      所以颜色交给正文，可点击性用「赭石色 38% 的细下划线」表达。 */
@@ -1275,11 +1381,18 @@
     padding-top: 6px;
   }
 
-  /* 正文：contenteditable 而不是 textarea。
-     确定标签时要把 #标签 就地换成 <a>，textarea 只能存纯文本做不到。
-     结构被刻意限制成「文本 + <a> + <br>」三种节点（回车和粘贴都由脚本接管），
-     提交时按这个约定序列化，不需要解析任意 HTML。 */
-  .compose-text {
+  /*
+    正文编辑区：typora-web（ProseMirror）。
+
+    两条硬要求：
+    1. white-space 必须是 pre-wrap。库自带的 widgets.css 没设它，缺了之后
+       Chrome 会把行尾空格写成 NBSP——「> 」的引用输入规则永远匹配不上，
+       行尾空格还会以 U+00A0 存进 Markdown。
+    2. 字号行距和阅读页对齐，否则「编辑时看到的」和「发布后看到的」对不上。
+
+    库自带的 theme-typora.css（GitHub 蓝）不用，配色全部走主题变量。
+  */
+  .compose-editor .ProseMirror {
     min-height: 148px;
     outline: none;
     color: var(--color-prose);
@@ -1291,27 +1404,134 @@
     white-space: pre-wrap;
   }
 
-  .compose-text:empty::before {
+  /* 空正文的占位语。ProseMirror 里始终有一个空段落，:empty 选不到，
+     所以由脚本给容器挂 is-empty */
+  .compose-editor.is-empty::before {
+    position: absolute;
     color: color-mix(in oklab, var(--color-muted) 68%, transparent);
     content: attr(data-placeholder);
     pointer-events: none;
   }
 
-  .compose-text a[data-tag] {
-    color: var(--color-accent);
-    text-decoration: none;
+  .compose-field--text {
+    position: relative;
   }
 
-  /* 编辑器里的链接和标签同一个颜色（赭黄），和标签区分靠下划线：
-     标签是「筛选题材」的入口，链接是「引用的东西」。
-     光标给 text 而不是 pointer——点它是还原成源码，不是跳转。 */
-  .compose-text a[data-link] {
-    color: var(--color-accent);
+  .compose-editor .ProseMirror p {
+    margin: 0;
+  }
+
+  /* 段间距用 em：正文是 17px/1.85，1em 刚好是一行的一半，读起来不散 */
+  .compose-editor .ProseMirror p + p {
+    margin-top: 0.9em;
+  }
+
+  .compose-editor .ProseMirror h1,
+  .compose-editor .ProseMirror h2,
+  .compose-editor .ProseMirror h3 {
+    margin: 1.1em 0 0.5em;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .compose-editor .ProseMirror h1 {
+    font-size: 1.4em;
+  }
+
+  .compose-editor .ProseMirror h2 {
+    font-size: 1.24em;
+  }
+
+  .compose-editor .ProseMirror h3 {
+    font-size: 1.1em;
+  }
+
+  .compose-editor .ProseMirror > :first-child {
+    margin-top: 0;
+  }
+
+  /* 引用：一根细竖线就够，底色会把正文压得太重 */
+  .compose-editor .ProseMirror blockquote {
+    margin: 0.9em 0;
+    padding-left: 0.9em;
+    border-left: 2px solid color-mix(in oklab, var(--color-accent) 35%, transparent);
+    color: var(--color-body);
+  }
+
+  .compose-editor .ProseMirror ul,
+  .compose-editor .ProseMirror ol {
+    margin: 0.6em 0;
+    padding-left: 1.4em;
+  }
+
+  /* 主题里 li 默认没有标记（导航那些列表都不要），正文得自己加回来 */
+  .compose-editor .ProseMirror ul > li {
+    list-style: disc;
+  }
+
+  .compose-editor .ProseMirror ol > li {
+    list-style: decimal;
+  }
+
+  /* 主题里 li 默认没有标记（导航那些列表都不要），正文得自己加回来 */
+  .compose-editor .ProseMirror ul > li {
+    list-style: disc;
+  }
+
+  .compose-editor .ProseMirror ol > li {
+    list-style: decimal;
+  }
+
+  .compose-editor .ProseMirror li p {
+    margin: 0;
+  }
+
+  .compose-editor .ProseMirror code {
+    padding: 0.1em 0.3em;
+    border-radius: 3px;
+    background: var(--color-code-bg);
+    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    font-size: 0.92em;
+  }
+
+  .compose-editor .ProseMirror pre {
+    margin: 0.9em 0;
+    padding: 0.8em 1em;
+    border-radius: 6px;
+    background: var(--color-pre-bg);
+    color: var(--color-pre-fg);
+    font-size: 0.86em;
+    line-height: 1.6;
+    overflow-x: auto;
+  }
+
+  .compose-editor .ProseMirror pre code {
+    padding: 0;
+    background: none;
+    color: inherit;
+    font-size: inherit;
+  }
+
+  .compose-editor .ProseMirror a {
+    color: var(--color-link);
     text-decoration: underline;
-    text-decoration-color: color-mix(in oklab, var(--color-accent) 45%, transparent);
-    text-decoration-thickness: 1px;
+    text-decoration-color: color-mix(in oklab, var(--color-link) 32%, transparent);
     text-underline-offset: 0.18em;
-    cursor: text;
+  }
+
+  .compose-editor .ProseMirror img {
+    max-width: 100%;
+    border-radius: 4px;
+  }
+
+  /* 行内语法标记：光标不在附近时藏起来（font-size: 0 而不是 display: none，
+     否则光标会跳），在附近时显示成淡灰的提示 */
+  .compose-editor .ProseMirror .syntax-hidden {
+    font-size: 0;
+  }
+
+  .compose-editor .ProseMirror .syntax-hint {
+    color: color-mix(in oklab, var(--color-muted) 55%, transparent);
   }
 
   /* 九宫格相册：ul 用 display: contents 把 li 直接交给外层 grid，
@@ -1608,6 +1828,106 @@
   }
 
   /* 补全候选：浮在输入框/编辑区下方，不推挤后面的内容 */
+  /*
+    标签栏：一行两段，顺序就是身份——
+      前段实底 = 正文里出现的，删不掉，改文字才会消失
+      后段虚线 = 手动加的，退格删（像删一个元素那样）
+    单行不换行：标签多了在段内横向滚，行高不会跳，上下几行的密度也稳。
+  */
+  .compose-field--tags {
+    position: relative;
+  }
+
+  .compose-tags {
+    display: flex;
+    flex: 1;
+    gap: 6px;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .compose-taglist {
+    display: flex;
+    flex: 0 1 auto;
+    gap: 6px;
+    align-items: center;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .compose-taglist::-webkit-scrollbar {
+    display: none;
+  }
+
+  .compose-tag {
+    flex: 0 0 auto;
+    padding: 1px 8px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-family: var(--font-serif-cn);
+    font-size: 12.5px;
+    line-height: 1.7;
+    white-space: nowrap;
+    cursor: default;
+  }
+
+  .compose-tag.is-matched {
+    border-color: color-mix(in oklab, var(--color-accent) 26%, transparent);
+    background: color-mix(in oklab, var(--color-accent) 13%, transparent);
+    color: var(--color-accent);
+  }
+
+  .compose-tag.is-manual {
+    border-style: dashed;
+    border-color: color-mix(in oklab, var(--color-muted) 46%, transparent);
+    color: var(--color-body);
+    cursor: text;
+  }
+
+  .compose-tag:focus-visible {
+    outline: 2px solid color-mix(in oklab, var(--color-accent) 55%, transparent);
+    outline-offset: 1px;
+  }
+
+  /* 实底标签按退格删不掉，抖一下：动效比弹一句解释更轻 */
+  .compose-tag.is-nudge {
+    animation: compose-tag-nudge 0.28s ease;
+  }
+
+  @keyframes compose-tag-nudge {
+    25% {
+      transform: translateX(-2px);
+    }
+
+    75% {
+      transform: translateX(2px);
+    }
+  }
+
+  .compose-tag-empty {
+    flex: 0 0 auto;
+    color: color-mix(in oklab, var(--color-muted) 62%, transparent);
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+
+  .compose-tag-input {
+    flex: 1 1 56px;
+    min-width: 56px;
+    padding: 2px 0;
+    border: 0;
+    background: none;
+    color: var(--color-body);
+    font-family: var(--font-serif-cn);
+    font-size: 12.5px;
+    outline: none;
+  }
+
+  .compose-tag-input::placeholder {
+    color: color-mix(in oklab, var(--color-muted) 55%, transparent);
+  }
+
   .compose-suggest {
     position: absolute;
     z-index: 6;
@@ -2911,7 +3231,7 @@
     padding: 14px 0 10px;
   }
 
-  .compose-text {
+  .compose-editor .ProseMirror {
     min-height: 126px;
     font-size: 16px;
   }

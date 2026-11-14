@@ -17,20 +17,13 @@
     </header>
 
     <div class="compose-main">
-      <!-- 第二行：正文。contenteditable 而不是 textarea，
-             因为确定标签后 #标签 要就地变成 <a>，textarea 做不到 -->
+      <!--
+        第二行：正文。Markdown 即时渲染（typora-web），raw 存的就是 Markdown，
+        编辑时看到什么和发布后看到什么由同一份源码决定。
+        编辑器按需加载：这段 HTML 只是个容器，真正的实例等覆盖层打开时才挂上来。
+      -->
       <div class="compose-field compose-field--text">
-        <div
-          class="compose-text"
-          contenteditable="true"
-          role="textbox"
-          aria-multiline="true"
-          aria-label="瞬间内容"
-          data-compose-text
-          data-placeholder="此刻……"
-        ></div>
-        <!-- 标签候选：固定在编辑区下方，不跟随光标（跟随光标要处理视口翻转，收益不抵复杂度） -->
-        <div class="compose-suggest" data-compose-tag-suggest hidden></div>
+        <div class="compose-editor is-empty" data-compose-editor data-placeholder="此刻……"></div>
       </div>
 
       <!-- 第三行：九宫格相册。本地 / 附件库 / 外链三个来源都从「+」进 -->
@@ -133,7 +126,47 @@
         </div>
       </div>
 
-      <!-- 第四行：所在位置 -->
+      <!--
+        第四行：标签。一行里两段，顺序就是身份：
+          前段「正文里匹配到的」——实底，删不掉，改文字才会消失
+          后段「手动加的」——虚线，退格删（像删一个元素那样）
+        匹配结果不落库，每次从正文现算：存下来就会和正文对不上，
+        正是「删了标签正文还在渲染」那个 bug 的来源。
+      -->
+      <div class="compose-field compose-field--block compose-field--tags">
+        <div class="compose-row compose-row--static">
+          <svg
+            class="compose-row-icon"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8Z" />
+            <circle cx="7" cy="7" r="1.2" />
+          </svg>
+          <div class="compose-tags" data-compose-tags>
+            <div class="compose-taglist" data-compose-taglist></div>
+            <span class="compose-tag-empty" data-compose-tag-empty
+              >正文里的标签会自动出现在这里，也可以手动添加</span
+            >
+            <input
+              class="compose-tag-input"
+              type="text"
+              autocomplete="off"
+              aria-label="添加标签"
+              data-compose-tag-input
+            />
+          </div>
+        </div>
+        <div class="compose-suggest" data-compose-tag-suggest hidden></div>
+      </div>
+
+      <!-- 第五行：所在位置 -->
       <div class="compose-field compose-field--block">
         <button
           type="button"
@@ -198,7 +231,7 @@
       </div>
 
       <!--
-        第五行：隐私。两个开关：位置是否对访客展示、这条瞬间是否公开。
+        第六行：隐私。两个开关：位置是否对访客展示、这条瞬间是否公开。
         位置的开关只管访客——自己登录着看的时候位置永远显示，方便回头核对
         当时到底记没记对地方。
       -->
@@ -256,7 +289,7 @@
         </div>
       </div>
 
-      <!-- 第六行：自定义发布时间，最晚到此刻 -->
+      <!-- 第七行：自定义发布时间，最晚到此刻 -->
       <div class="compose-field compose-field--block">
         <label class="compose-row">
           <svg
