@@ -94,13 +94,46 @@ const momentTimeButtons = Array.from(
   document.querySelectorAll<HTMLButtonElement>("[data-moment-time]"),
 );
 
+/* 展开状态记在 localStorage 里：刷新、翻页、从详情页回来都保持原样，
+   不用每换一页就重新点一次日期。键名跟草稿那套一样用 paper: 前缀。 */
+const MOMENT_CLOCK_KEY = "paper:moment-clock";
+
+const readClockOpen = () => {
+  try {
+    return window.localStorage.getItem(MOMENT_CLOCK_KEY) === "1";
+  } catch {
+    // 隐私模式 / 禁用了存储：读不到就按「收起」算，不影响点击
+    return false;
+  }
+};
+
+const writeClockOpen = (open: boolean) => {
+  try {
+    window.localStorage.setItem(MOMENT_CLOCK_KEY, open ? "1" : "0");
+  } catch {
+    /* 存不了就算了，这一页内的切换照样有效 */
+  }
+};
+
 if (momentTimeButtons.length) {
   const root = document.documentElement;
+  const applyClock = (open: boolean) => {
+    root.classList.toggle("is-showing-moment-clock", open);
+    momentTimeButtons.forEach((item) => item.setAttribute("aria-pressed", String(open)));
+  };
+
+  if (readClockOpen()) {
+    applyClock(true);
+    /* 展开着就要有数字：评论数是懒加载的，不点一下不会去问。
+       放到微任务里——fillCommentCounts 是后面的 const，模块执行完才初始化好。 */
+    queueMicrotask(() => ensureCommentCounts());
+  }
+
   momentTimeButtons.forEach((button) => {
     button.addEventListener("click", () => {
       const showing = !root.classList.contains("is-showing-moment-clock");
-      root.classList.toggle("is-showing-moment-clock", showing);
-      momentTimeButtons.forEach((item) => item.setAttribute("aria-pressed", String(showing)));
+      applyClock(showing);
+      writeClockOpen(showing);
       if (showing) ensureCommentCounts();
     });
   });
